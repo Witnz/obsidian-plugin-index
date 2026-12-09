@@ -1,0 +1,181 @@
+name: refresh
+
+# Diff-only refresh of the published dataset (profile cards + cleaned chunks).
+# Daily cron; the planner decides whether anything is worth publishing (>= MIN_CHANGES changed plugins, >= MIN_INTERVAL_HOURS
+# since the last publish). Never a whole-catalog clone or summary run: see .tools/ci/refresh.py.
+#
+#   build     read-only token + gateway secrets: runs the pipeline on untrusted third-party text, then the publish gate
+#   publish   write token, NO gateway secrets: force-pushes the `corpus` and `data` branches in one atomic push
+#   keepalive scheduled workflows are paused after 60 days without repository activity: re-enable ourselves
+
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+    inputs:
+      ids:
+        description: "Plugin ids, comma-separated (bypasses the thresholds; empty = normal diff run)"
+        required: false
+        default: ""
+      dry_run:
+        description: "Run every stage and the publish gate, but do not publish"
+        type: boolean
+        default: true
+      force:
+        description: "Ignore MIN_CHANGES and MIN_INTERVAL_HOURS"
+        type: boolean
+        default: false
+      no_ai:
+        description: "Skip card generation (no gateway calls)"
+        type: boolean
+        default: false
+      allow_large:
+        description: "Override the lost-state guard once (candidates > 15% of the catalog)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: refresh
+  cancel-in-progress: false
+
+env:
+  PYTHONUTF8: "1"
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    outputs:
+      changed: ${{ steps.refresh.outputs.changed }}
+      base_data: ${{ steps.restore.outputs.base_data }}
+      base_corpus: ${{ steps.restore.outputs.base_corpus }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Restore the last published snapshot
+        id: restore
+        env:
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: bash scripts/ci-restore.sh work/state work/corpus work/data
+
+      - name: Refresh (plan, fetch, clean, cards, assemble)
+        id: refresh
+        env:
+          PLUGINS_DATA: ${{ github.workspace }}/work/state
+          PLUGINS_VAULT: ${{ github.workspace }}/work/vault
+          GH_TOKEN: ${{ github.token }}
+          CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+          CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
+          GATEWAY_TOKEN: ${{ secrets.GATEWAY_TOKEN }}
+          GATEWAY_URL: ${{ secrets.GATEWAY_URL }}
+          MIN_CHANGES: ${{ vars.MIN_CHANGES }}
+          MIN_INTERVAL_HOURS: ${{ vars.MIN_INTERVAL_HOURS }}
+          MAX_PER_RUN: ${{ vars.MAX_PER_RUN }}
+          MAX_WAIT_DAYS: ${{ vars.MAX_WAIT_DAYS }}
+          CARD_BUDGET_MINUTES: ${{ vars.CARD_BUDGET_MINUTES }}
+          INPUT_IDS: ${{ inputs.ids }}
+          INPUT_FORCE: ${{ inputs.force }}
+          INPUT_NO_AI: ${{ inputs.no_ai }}
+          INPUT_ALLOW_LARGE: ${{ inputs.allow_large }}
+        run: |
+          set -euo pipefail
+          args=()
+          if [ -n "${INPUT_IDS:-}" ]; then args+=(--ids "$INPUT_IDS"); fi
+          if [ "${INPUT_FORCE:-}" = "true" ]; then args+=(--force); fi
+          if [ "${INPUT_NO_AI:-}" = "true" ]; then args+=(--no-ai); fi
+          if [ "${INPUT_ALLOW_LARGE:-}" = "true" ]; then args+=(--allow-large); fi
+          python .tools/ci/refresh.py "${args[@]}" --corpus-dir work/corpus --data-dir work/data
+
+      - name: Publish gate (secrets, personal strings, dataset invariants)
+        if: steps.refresh.outputs.changed == 'true'
+        env:
+          CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+          CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
+          GATEWAY_TOKEN: ${{ secrets.GATEWAY_TOKEN }}
+          GATEWAY_URL: ${{ secrets.GATEWAY_URL }}
+          PERSONAL_PATTERN: ${{ secrets.PERSONAL_PATTERN }}
+          INPUT_NO_AI: ${{ inputs.no_ai }}
+        run: |
+          set -euo pipefail
+          args=()
+          if [ "${INPUT_NO_AI:-}" = "true" ]; then args+=(--no-ai); fi
+          python .tools/ci/publish_gate.py --corpus-dir work/corpus --data-dir work/data "${args[@]}"
+
+      - name: Scan the data tree for secrets (gitleaks, pinned and checksum-verified)
+        if: steps.refresh.outputs.changed == 'true'
+        run: |
+          set -euo pipefail
+          v=8.30.1
+          curl -fsSL -o gitleaks.tgz "https://github.com/gitleaks/gitleaks/releases/download/v${v}/gitleaks_${v}_linux_x64.tar.gz"
+          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  gitleaks.tgz" | sha256sum -c -
+          tar -xzf gitleaks.tgz gitleaks
+          ./gitleaks dir work/data --config .gitleaks.toml --redact --no-banner
+
+      - name: Run summary
+        if: always() && steps.refresh.outcome != 'skipped'
+        env:
+          PLUGINS_DATA: ${{ github.workspace }}/work/state
+        run: python .tools/ci/summary.py >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Pack the trees for the publish job
+        if: steps.refresh.outputs.changed == 'true' && !inputs.dry_run
+        run: tar -C work -czf trees.tgz corpus data
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.refresh.outputs.changed == 'true' && !inputs.dry_run
+        with:
+          name: trees
+          path: trees.tgz
+          retention-days: 1
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    if: needs.build.outputs.changed == 'true' && !inputs.dry_run
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: trees
+          path: .
+
+      - name: Force-push both branches (atomic)
+        env:
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+          BASE_DATA: ${{ needs.build.outputs.base_data }}
+          BASE_CORPUS: ${{ needs.build.outputs.base_corpus }}
+        run: |
+          set -euo pipefail
+          mkdir -p work
+          tar -xzf trees.tgz -C work
+          bash scripts/ci-publish.sh work/corpus work/data
+
+  keepalive:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - name: Keep the schedule enabled
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: gh api -X PUT "repos/${REPO}/actions/workflows/refresh.yml/enable"

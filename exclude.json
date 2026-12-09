@@ -1,0 +1,4 @@
+{
+  "note": "Takedown list. Plugin ids listed here are removed from the published corpus and never re-added; the build and the importer both honour it. Add an id and push to main, then run the refresh workflow.",
+  "plugins": []
+}

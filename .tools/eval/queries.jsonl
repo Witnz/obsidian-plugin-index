@@ -1,0 +1,53 @@
+{"qid": "q01", "query": "I want a kanban board for managing my tasks", "relevant": ["obsidian-kanban", "card-board", "tasknotes", "project-manager", "operon"], "type": "topic"}
+{"qid": "q02", "query": "show my Google Calendar events inside Obsidian", "relevant": ["google-calendar", "full-calendar-remastered"], "type": "topic"}
+{"qid": "q03", "query": "sync events written in my notes to a CalDAV calendar", "relevant": ["magic-calendar", "full-calendar-remastered"], "type": "topic"}
+{"qid": "q04", "query": "insert mermaid diagram syntax without remembering it", "relevant": ["mermaid-tools", "mehrmaid"], "type": "topic"}
+{"qid": "q05", "query": "edit draw.io flowcharts inside a note", "relevant": ["drawio-obsidian", "obsidian-diagrams-net"], "type": "topic"}
+{"qid": "q06", "query": "hand drawn sketches and whiteboard", "relevant": ["obsidian-excalidraw-plugin", "excalidraw-cn", "ink"], "type": "topic"}
+{"qid": "q07", "query": "chat with my notes using a model running on my own computer", "relevant": ["ollama", "smart-composer", "chatgpt-md", "bmo-chatbot"], "type": "topic"}
+{"qid": "q08", "query": "suggest notes that are similar in meaning to what I'm writing", "relevant": ["smart-connections", "smart-lookup"], "type": "topic"}
+{"qid": "q09", "query": "review flashcards with spaced repetition", "relevant": ["obsidian-spaced-repetition", "flashcards-obsidian", "aosr"], "type": "topic"}
+{"qid": "q10", "query": "automatically back up my vault to GitHub", "relevant": ["obsidian-git", "github-gitless-sync", "git-obsi-sync"], "type": "topic"}
+{"qid": "q11", "query": "weekly and monthly notes as well as daily notes", "relevant": ["periodic-notes", "calendar", "journals"], "type": "topic"}
+{"qid": "q12", "query": "query my notes like a database with filters and tables", "relevant": ["dataview", "datacore"], "type": "topic"}
+{"qid": "q13", "query": "templates with variables and scripting", "relevant": ["templater-obsidian", "quickadd"], "type": "topic"}
+{"qid": "q14", "query": "turn my markdown into a slide presentation", "relevant": ["obsidian-advanced-slides", "advanced-canvas"], "type": "topic"}
+{"qid": "q15", "query": "highlight and annotate PDFs", "relevant": ["pdf-plus", "obsidian-extract-pdf-highlights"], "type": "topic"}
+{"qid": "q16", "query": "export a note to Word or PDF", "relevant": ["obsidian-pandoc", "better-export-pdf"], "type": "topic"}
+{"qid": "q17", "query": "publish my vault as a website", "relevant": ["webpage-html-export", "share-note"], "type": "topic"}
+{"qid": "q18", "query": "cite papers from my Zotero library", "relevant": ["obsidian-zotero-desktop-connector", "obsidian-citation-plugin", "zotero-link", "obsidian-pandoc-reference-list"], "type": "topic"}
+{"qid": "q19", "query": "check my grammar and spelling as I type", "relevant": ["obsidian-languagetool-plugin", "languagetool", "obsidian-orthography", "antidote-grammar-checker-integration"], "type": "topic"}
+{"qid": "q20", "query": "add more buttons to the editing toolbar on my phone", "relevant": ["double-row-toolbar", "mobile", "cmdr"], "type": "topic"}
+{"qid": "q21", "query": "set a daily word count goal for writing", "relevant": ["writing-goals", "keep-the-rhythm", "obsidian-daily-stats"], "type": "topic"}
+{"qid": "q22", "query": "pomodoro timer in the status bar", "relevant": ["obsidian-statusbar-pomo", "pomodoro-timer", "obsidian-pomodoro-plugin"], "type": "topic"}
+{"qid": "q23", "query": "track my daily habits and streaks", "relevant": ["habit-tracker-21", "obsidian-tracker", "heatmap-calendar"], "type": "topic"}
+{"qid": "q24", "query": "turn a note into an interactive mind map", "relevant": ["obsidian-mind-map", "obsidian-enhancing-mindmap", "canvas-mindmap", "mindmap", "mxmind", "lovely-mindmap"], "type": "topic"}
+{"qid": "q25", "query": "put my notes on a map with pins", "relevant": ["obsidian-leaflet-plugin", "obsidian-map-view", "maps"], "type": "topic"}
+{"qid": "q26", "query": "sync my tasks with Todoist", "relevant": ["todoist-sync-plugin", "ultimate-todoist-sync", "todoist-text", "obsidian-todoist-link"], "type": "topic"}
+{"qid": "q27", "query": "rename pasted images automatically", "relevant": ["obsidian-paste-image-rename", "obsidian-custom-attachment-location"], "type": "topic"}
+{"qid": "q28", "query": "delete images that no note uses any more", "relevant": ["oz-clear-unused-images"], "type": "topic"}
+{"qid": "q29", "query": "click a folder and open a note describing it", "relevant": ["folder-notes", "folder-note-plugin"], "type": "topic"}
+{"qid": "q30", "query": "rename or merge tags across the whole vault", "relevant": ["tag-wrangler", "tag-group-manager"], "type": "topic"}
+{"qid": "q31", "query": "change theme colours and CSS variables from a settings screen", "relevant": ["obsidian-style-settings", "obsidian-minimal-settings"], "type": "topic"}
+{"qid": "q32", "query": "edit markdown tables like a spreadsheet", "relevant": ["table-editor-obsidian", "markdown-table-editor"], "type": "topic"}
+{"qid": "q33", "query": "import my Kindle highlights", "relevant": ["obsidian-kindle-plugin", "readwise-official", "kindle-html-importer"], "type": "topic"}
+{"qid": "q34", "query": "turn an audio recording into text", "relevant": ["obsidian-transcription", "whisper"], "type": "topic"}
+{"qid": "q35", "query": "draw a timeline or gantt chart from notes", "relevant": ["markwhen", "obsidian-timeline", "project-manager"], "type": "topic"}
+{"qid": "q36", "query": "protect a note with a password", "relevant": ["meld-encrypt", "password-protection"], "type": "topic"}
+{"qid": "q37", "query": "keep the file name and the first heading identical", "relevant": ["obsidian-filename-heading-sync"], "type": "topic"}
+{"qid": "q38", "query": "translate selected text into another language", "relevant": ["translate", "deepl", "language-translator"], "type": "topic"}
+{"qid": "q39", "query": "run Python code blocks inside a note", "relevant": ["execute-code"], "type": "topic"}
+{"qid": "q40", "query": "keep the line I'm typing in the middle of the screen", "relevant": ["cm-typewriter-scroll-obsidian"], "type": "topic"}
+{"qid": "q41", "query": "load a vimrc file for vim keybindings", "relevant": ["obsidian-vimrc-support"], "type": "topic"}
+{"qid": "q42", "query": "D&D monster stat blocks and initiative tracking", "relevant": ["obsidian-5e-statblocks", "initiative-tracker", "13th-age-statblocks"], "type": "topic"}
+{"qid": "q43", "query": "recipe cards for cooking", "relevant": ["recipe-view", "cooklang-viewer-and-editor", "tmayoff-meals"], "type": "topic"}
+{"qid": "q44", "query": "suggest Bible verses when I type a reference", "relevant": ["obsidian-bible-reference", "scripture-linker", "bible-sidecar"], "type": "topic"}
+{"qid": "q45", "query": "render sheet music from text", "relevant": ["music-code-blocks", "lilypond"], "type": "topic"}
+{"qid": "q46", "query": "show a chess board from a game record", "relevant": ["chesser-obsidian"], "type": "topic"}
+{"qid": "q47", "query": "save web articles to read later as markdown", "relevant": ["obsidian-read-it-later", "obsidian-omnivore"], "type": "topic"}
+{"qid": "q48", "query": "tasks with due dates and recurring schedules", "relevant": ["obsidian-tasks-plugin", "tasknotes", "operon"], "type": "topic"}
+{"qid": "q49", "query": "see notes that are two links away from this one", "relevant": ["2hop-links-plus", "obsidian-2hop-links-plugin"], "type": "topic"}
+{"qid": "q50", "query": "roll dice inside my notes", "relevant": ["obsidian-dice-roller", "solo-rpg-toolkit"], "type": "topic"}
+{"qid": "q51", "query": "my vault is messy and notes end up in the wrong folder", "relevant": ["auto-note-mover"], "type": "problem"}
+{"qid": "q52", "query": "I can't find notes that nothing links to", "relevant": ["find-unlinked-files"], "type": "problem"}
+{"qid": "q53", "query": "the interface is cluttered and I can't concentrate", "relevant": ["obsidian-hider", "obsidian-focus-mode", "obsidian-prozen"], "type": "problem"}

@@ -1,0 +1,42 @@
+# Third-party READMEs/docs/wiki are rebuilt by the pipeline; never commit them (licences, size)
+/plugins/
+/Plugins.base
+
+# Runtime data: caches, logs, scratch
+/data/cache/
+/data/logs/
+/data/tmp/
+/data/logs-full-run.txt
+/data/state.json
+/data/next/
+/data/delta/
+/data/plan.json
+
+# Generated or experiment artefacts
+*.bak
+__pycache__/
+*.pyc
+/data/profiles/*.bak
+/data/profiles/usage.jsonl
+/data/profiles/keycheck*
+/data/profiles/spotcheck*
+/data/profiles/*20.jsonl
+/data/profiles/*50.jsonl
+/data/profiles/dsflash.jsonl
+/data/profiles/glmflash.jsonl
+
+# Editor / local
+.obsidian/
+.claude/
+.env
+.env.*
+*.key
+*.pem
+/data/profiles/gwcal*.jsonl
+
+# personal-string regex for the pre-publish gate: local only, never commit
+/.tools/eval/personal-patterns.local
+
+# private helper that names personal vault entries: never commit, under any conditions
+set-secrets.ps1
+**/set-secrets.ps1

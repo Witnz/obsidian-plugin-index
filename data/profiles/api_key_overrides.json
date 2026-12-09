@@ -1,0 +1,1826 @@
+{
+ "a-my-island": {
+  "value": false,
+  "reason": "no key/token/login/api terms in README"
+ },
+ "ai-image-analyzer": {
+  "value": true,
+  "reason": "2 explicit 'need/enter/provide ... key/token' statements"
+ },
+ "arcalink-sync": {
+  "value": false,
+  "reason": "no key/token/login/api terms in README"
+ },
+ "bookfusion": {
+  "value": false,
+  "reason": "no key/token/login/api terms in README"
+ },
+ "bz-bill": {
+  "value": false,
+  "reason": "no key/token/login/api terms in README"
+ },
+ "calm-tasks": {
+  "value": false,
+  "reason": "no key/token/login/api terms in README"
+ },
+ "click-up-sync": {
+  "value": false,
+  "reason": "no key/token/login/api terms in README"
+ },
+ "clipverb": {
+  "value": false,
+  "reason": "no key/token/login/api terms in README"
+ },
+ "codex-workflow": {
+  "value": false,
+  "reason": "no key/token/login/api terms in README"
+ },
+ "cortex-chat": {
+  "value": false,
+  "reason": "no key/token/login/api terms in README"
+ },
+ "deep-study-lookup": {
+  "value": false,
+  "reason": "no key/token/login/api terms in README"
+ },
+ "dice-roll-together-for-statblock-forge": {
+  "value": false,
+  "reason": "no key/token/login/api terms in README"
+ },
+ "doubao-sync": {
+  "value": false,
+  "reason": "no key/token/login/api terms in README"
+ },
+ "eve-apple-tree": {
+  "value": false,
+  "reason": "no key/token/login/api terms in README"
+ },
+ "fast-image-upload": {
+  "value": false,
+  "reason": "no key/token/login/api terms in README"
+ },
+ "fast-note-sync": {
+  "value": false,
+  "reason": "no key/token/login/api terms in README"
+ },
+ "followthemoney-builder": {
+  "value": false,
+  "reason": "no key/token/login/api terms in README"
+ },
+ "forms": {
+  "value": false,
+  "reason": "no key/token/login/api terms in README"
+ },
+ "gitlab-embeds": {
+  "value": false,
+  "reason": "no key/token/login/api terms in README"
+ },
+ "graphiti-bridge": {
+  "value": true,
+  "reason": "4 explicit 'need/enter/provide ... key/token' statements"
+ },
+ "happy-squid": {
+  "value": false,
+  "reason": "no key/token/login/api terms in README"
+ },
+ "knowii-community": {
+  "value": false,
+  "reason": "no key/token/login/api terms in README"
+ },
+ "line-notes-sync": {
+  "value": false,
+  "reason": "no key/token/login/api terms in README"
+ },
+ "lingxi-bridge": {
+  "value": false,
+  "reason": "no key/token/login/api terms in README"
+ },
+ "livesync-fixed": {
+  "value": false,
+  "reason": "no key/token/login/api terms in README"
+ },
+ "local-pi-chat": {
+  "value": false,
+  "reason": "no key/token/login/api terms in README"
+ },
+ "mdfriday-garden": {
+  "value": false,
+  "reason": "no key/token/login/api terms in README"
+ },
+ "mermaid-flow": {
+  "value": false,
+  "reason": "no key/token/login/api terms in README"
+ },
+ "mi-agrupacion": {
+  "value": false,
+  "reason": "no key/token/login/api terms in README"
+ },
+ "microsoft-todo": {
+  "value": false,
+  "reason": "no key/token/login/api terms in README"
+ },
+ "moulinette": {
+  "value": false,
+  "reason": "no key/token/login/api terms in README"
+ },
+ "nodte-translator": {
+  "value": false,
+  "reason": "no key/token/login/api terms in README"
+ },
+ "notifications-for-tasks": {
+  "value": false,
+  "reason": "no key/token/login/api terms in README"
+ },
+ "obsidian-book-search-plugin": {
+  "value": true,
+  "reason": "5 explicit 'need/enter/provide ... key/token' statements"
+ },
+ "obsidian-dropbox-backups": {
+  "value": false,
+  "reason": "no key/token/login/api terms in README"
+ },
+ "ocr-extractor": {
+  "value": true,
+  "reason": "3 explicit 'need/enter/provide ... key/token' statements"
+ },
+ "oopie": {
+  "value": false,
+  "reason": "no key/token/login/api terms in README"
+ },
+ "orelius": {
+  "value": false,
+  "reason": "no key/token/login/api terms in README"
+ },
+ "paper-manager-plus": {
+  "value": false,
+  "reason": "no key/token/login/api terms in README"
+ },
+ "para-zk": {
+  "value": false,
+  "reason": "no key/token/login/api terms in README"
+ },
+ "pi-agent": {
+  "value": false,
+  "reason": "no key/token/login/api terms in README"
+ },
+ "pickly-page-blend": {
+  "value": false,
+  "reason": "no key/token/login/api terms in README"
+ },
+ "pickpen": {
+  "value": false,
+  "reason": "no key/token/login/api terms in README"
+ },
+ "pkv-sync": {
+  "value": false,
+  "reason": "no key/token/login/api terms in README"
+ },
+ "places-thunderforest": {
+  "value": false,
+  "reason": "no key/token/login/api terms in README"
+ },
+ "prior-art": {
+  "value": false,
+  "reason": "no key/token/login/api terms in README"
+ },
+ "project-curie-sync": {
+  "value": false,
+  "reason": "no key/token/login/api terms in README"
+ },
+ "proofread": {
+  "value": false,
+  "reason": "no key/token/login/api terms in README"
+ },
+ "publish-git": {
+  "value": false,
+  "reason": "no key/token/login/api terms in README"
+ },
+ "readonly-git-mirror": {
+  "value": false,
+  "reason": "no key/token/login/api terms in README"
+ },
+ "redirect-link-https-to-local": {
+  "value": true,
+  "reason": "2 explicit 'need/enter/provide ... key/token' statements"
+ },
+ "rpg-scene-maker": {
+  "value": true,
+  "reason": "2 explicit 'need/enter/provide ... key/token' statements"
+ },
+ "samepage": {
+  "value": false,
+  "reason": "no key/token/login/api terms in README"
+ },
+ "sent-to-e-ink-reader": {
+  "value": false,
+  "reason": "no key/token/login/api terms in README"
+ },
+ "smart-import": {
+  "value": false,
+  "reason": "no key/token/login/api terms in README"
+ },
+ "smart-text-mover": {
+  "value": false,
+  "reason": "no key/token/login/api terms in README"
+ },
+ "standing-questions": {
+  "value": false,
+  "reason": "no key/token/login/api terms in README"
+ },
+ "stockr-sync": {
+  "value": false,
+  "reason": "no key/token/login/api terms in README"
+ },
+ "sync-cnblog": {
+  "value": false,
+  "reason": "no key/token/login/api terms in README"
+ },
+ "synclo": {
+  "value": false,
+  "reason": "no key/token/login/api terms in README"
+ },
+ "syncstone": {
+  "value": false,
+  "reason": "no key/token/login/api terms in README"
+ },
+ "synod": {
+  "value": false,
+  "reason": "no key/token/login/api terms in README"
+ },
+ "thoughtfree": {
+  "value": false,
+  "reason": "no key/token/login/api terms in README"
+ },
+ "vault-sync": {
+  "value": false,
+  "reason": "no key/token/login/api terms in README"
+ },
+ "waka_time_box": {
+  "value": false,
+  "reason": "no key/token/login/api terms in README"
+ },
+ "wujie-sync": {
+  "value": false,
+  "reason": "no key/token/login/api terms in README"
+ },
+ "yiji-study": {
+  "value": false,
+  "reason": "no key/token/login/api terms in README"
+ },
+ "3d-semantic-graph": {
+  "value": false,
+  "reason": "large strict pass: Falls back to folder-based layout; uploaded vectors or no embeddings still work"
+ },
+ "abele": {
+  "value": false,
+  "reason": "large strict pass: All features are vault-local; calendars optional via CalDAV/secret links"
+ },
+ "abyss-tasks": {
+  "value": false,
+  "reason": "large strict pass: Task management works locally; AI provider only for optional command mode"
+ },
+ "aether-memory": {
+  "value": false,
+  "reason": "large strict pass: Defaults to local aether-mcp over loopback; API key only for remote gateway"
+ },
+ "agent-client": {
+  "value": false,
+  "reason": "large strict pass: Launches locally installed ACP agents as child processes"
+ },
+ "agent-console": {
+  "value": false,
+  "reason": "large strict pass: Uses agents the user already set up locally; no key handled by plugin"
+ },
+ "agent-deck": {
+  "value": false,
+  "reason": "large strict pass: Tracks local agent sessions by reading local logs and SQLite stores"
+ },
+ "agentic-vault": {
+  "value": false,
+  "reason": "large strict pass: Local-first Git sync and prompt management; no external API key required"
+ },
+ "ai-assistant-suite": {
+  "value": false,
+  "reason": "large strict pass: Works with a local model (Ollama/LM Studio) or demo mode; key optional"
+ },
+ "ai-bridge": {
+  "value": true,
+  "reason": "large strict pass: Requires a Cloudflare account with R2 enabled to sync notes to your own bucket"
+ },
+ "ai-chat-sidebar": {
+  "value": true,
+  "reason": "large strict pass: Claude Max, an Anthropic API key, or ChatGPT Plus/OpenAI access is required"
+ },
+ "ai-chatbridge": {
+  "value": true,
+  "reason": "large strict pass: Syncing chats requires logging into Claude, ChatGPT, Gemini, or other accounts"
+ },
+ "ai-cloze-review": {
+  "value": false,
+  "reason": "large strict pass: Built-in local heuristic engine generates clozes with no AI API"
+ },
+ "ai-notes": {
+  "value": false,
+  "reason": "large strict pass: Works with local whisper.cpp/Ollama; API keys optional for cloud endpoints"
+ },
+ "ai-selection-toolbar": {
+  "value": false,
+  "reason": "large strict pass: Supports Ollama local model with key left empty; browser TTS needs no API"
+ },
+ "ai-sidebar": {
+  "value": false,
+  "reason": "large strict pass: Local CLI providers and local models supported; API keys are one option"
+ },
+ "ai-tag-consolidator": {
+  "value": false,
+  "reason": "large strict pass: Rule-based duplicate finding runs locally; AI pass is optional"
+ },
+ "ai-tag-curator": {
+  "value": false,
+  "reason": "large strict pass: Local management works without an API key; AI is optional"
+ },
+ "ai-terminal": {
+  "value": true,
+  "reason": "large strict pass: Requires a paid Claude plan/API credits or a Google account for Antigravity"
+ },
+ "ai-translate": {
+  "value": false,
+  "reason": "large strict pass: Uses built-in Youdao services by default; OpenAI-compatible endpoint is fallback"
+ },
+ "ai-wiki": {
+  "value": false,
+  "reason": "large strict pass: Offline by default with local Ollama; remote accounts optional."
+ },
+ "aibrowser-chat": {
+  "value": false,
+  "reason": "large strict pass: Supports local Ollama and local CLI agents without a required key."
+ },
+ "aiche-voice": {
+  "value": true,
+  "reason": "large strict pass: An AICHE account and paid subscription are required."
+ },
+ "airtable-tabula": {
+  "value": false,
+  "reason": "large strict pass: Works fully offline; Airtable sync token is optional."
+ },
+ "alex-os": {
+  "value": false,
+  "reason": "large strict pass: Local-first; Google Calendar integration is optional."
+ },
+ "alt2obsidian": {
+  "value": true,
+  "reason": "large strict pass: Requires logged-in Claude Code or Codex on a paid/API plan."
+ },
+ "animelist-enhanced": {
+  "value": false,
+  "reason": "large strict pass: Local-first; Bangumi token only for optional sync."
+ },
+ "anotum": {
+  "value": true,
+  "reason": "large strict pass: An Anotum account with active trial or subscription is required."
+ },
+ "ante": {
+  "value": false,
+  "reason": "large strict pass: Runs completely offline with local GGUF models."
+ },
+ "antigravity": {
+  "value": true,
+  "reason": "large strict pass: The agy CLI must be installed and authenticated."
+ },
+ "any-ai-cli": {
+  "value": false,
+  "reason": "large strict pass: Can run Ollama locally with no account or API key."
+ },
+ "archivist": {
+  "value": true,
+  "reason": "large strict pass: Backups require the user's own Dropbox account."
+ },
+ "arena-channels": {
+  "value": false,
+  "reason": "large strict pass: Public channels work without a token; private channels only need one."
+ },
+ "articledrop": {
+  "value": false,
+  "reason": "large strict pass: Article saving needs no key; OpenAlex works without one for light use."
+ },
+ "arweave-uploader": {
+  "value": true,
+  "reason": "large strict pass: Uploading requires an Arweave wallet private key and funded AR tokens."
+ },
+ "askmyu": {
+  "value": true,
+  "reason": "large strict pass: The plugin asks for your askMyu account to sign in."
+ },
+ "asset-weaver": {
+  "value": false,
+  "reason": "large strict pass: Designed for local VLM servers; local key can be a dummy value."
+ },
+ "astral-trek": {
+  "value": false,
+  "reason": "large strict pass: No external service or account required except optional OneDrive sync."
+ },
+ "automation-graph": {
+  "value": false,
+  "reason": "large strict pass: Tokens are needed only for private-repo run state, not core graph."
+ },
+ "autoplans": {
+  "value": true,
+  "reason": "large strict pass: Core sync requires browser sign-in to an autoplans.dev account."
+ },
+ "axon": {
+  "value": true,
+  "reason": "large strict pass: Requires a Vikunja API token and Claude account for core task sync."
+ },
+ "bamboo-immortals": {
+  "value": false,
+  "reason": "large strict pass: Core flow runs fully locally; AI key only for optional enhancement."
+ },
+ "bases-sheets-sync": {
+  "value": true,
+  "reason": "large strict pass: Two-way sync with Google Sheets requires Google account and Apps Script token."
+ },
+ "basic-ai-tool-for-writers": {
+  "value": false,
+  "reason": "large strict pass: No AI account is needed for local writing tools; AI optional."
+ },
+ "blackglass": {
+  "value": true,
+  "reason": "large strict pass: Core function runs Claude Code CLI, which requires authenticated Claude account."
+ },
+ "blackops-center": {
+  "value": true,
+  "reason": "large strict pass: Requires a paid BlackOps Center account to sync brains."
+ },
+ "blyg": {
+  "value": true,
+  "reason": "large strict pass: You need your own Blygger Studio; plugin cannot work without one."
+ },
+ "book-search-plus": {
+  "value": false,
+  "reason": "large strict pass: Google Books API works without key; Naver credentials optional alternative."
+ },
+ "brickset-lego": {
+  "value": false,
+  "reason": "large strict pass: Brickset username/password are optional for personalized features only."
+ },
+ "budget-tracker": {
+  "value": false,
+  "reason": "large strict pass: Data stays in vault; SimpleFIN Bridge connection is optional."
+ },
+ "buildian": {
+  "value": true,
+  "reason": "large strict pass: Requires CLI installed and authenticated via grok/cursor/droid login."
+ },
+ "caldav-bridge": {
+  "value": true,
+  "reason": "large strict pass: Core function needs CalDAV server URL, username and app password."
+ },
+ "caute": {
+  "value": true,
+  "reason": "large strict pass: You need a Caute account; sign-in required for all features."
+ },
+ "chatgpt-inbox-community": {
+  "value": false,
+  "reason": "large strict pass: No OpenAI API key required; Lite mode needs no server at all."
+ },
+ "chronos": {
+  "value": false,
+  "reason": "large strict pass: Timeline rendering is local; AI features optional with own keys."
+ },
+ "citation-graph": {
+  "value": false,
+  "reason": "large strict pass: Semantic Scholar key optional; Zotero local API needs no key."
+ },
+ "claude-code-skills": {
+  "value": true,
+  "reason": "large strict pass: Requires Claude Code CLI installed and authenticated to function."
+ },
+ "claude-usage": {
+  "value": true,
+  "reason": "large strict pass: Reads OAuth token; requires Claude Code signed in via /login."
+ },
+ "claude-vault-assistant": {
+  "value": true,
+  "reason": "large strict pass: Requires Claude Code CLI installed and authenticated as prerequisite."
+ },
+ "claudian-api": {
+  "value": true,
+  "reason": "large strict pass: Core AI chat needs API key or authenticated CLI account."
+ },
+ "claudius-chat": {
+  "value": true,
+  "reason": "large strict pass: Needs Claude Code signed in; Claude subscription works"
+ },
+ "cloud-netdisk": {
+  "value": true,
+  "reason": "large strict pass: QR login signs in with the 115 mobile app"
+ },
+ "codex-bridge": {
+  "value": false,
+  "reason": "large strict pass: No API key needed for local file bridge workflows"
+ },
+ "coherence-wizard": {
+  "value": false,
+  "reason": "large strict pass: File operations do not need an AI server"
+ },
+ "comsift": {
+  "value": false,
+  "reason": "large strict pass: Chat can use a local or remote AI model"
+ },
+ "confluence-integration-plus": {
+  "value": true,
+  "reason": "large strict pass: You need an Atlassian Cloud account with Confluence"
+ },
+ "content-library-dashboard": {
+  "value": false,
+  "reason": "large strict pass: Dashboard works on any Vault folder locally"
+ },
+ "copilot": {
+  "value": false,
+  "reason": "large strict pass: Works without a Copilot license using a local model"
+ },
+ "copilot-personal": {
+  "value": false,
+  "reason": "large strict pass: Copilot AI offers free queries with no API key"
+ },
+ "cumulus-sync": {
+  "value": true,
+  "reason": "large strict pass: It needs a pCloud account"
+ },
+ "dainvo-task-manager": {
+  "value": true,
+  "reason": "large strict pass: Sync requires signing in with a Dainvo account"
+ },
+ "darjeeling": {
+  "value": false,
+  "reason": "large strict pass: Direct Ollama mode needs zero server or key"
+ },
+ "datasinking": {
+  "value": false,
+  "reason": "large strict pass: Free tier needs no key: 31 reports / 7 days"
+ },
+ "day-age-ai-gurus": {
+  "value": true,
+  "reason": "large strict pass: A Day & Age AI Gurus account is required"
+ },
+ "deepseekharness": {
+  "value": true,
+  "reason": "large strict pass: Requires a working DeepSeek Harness installation and account"
+ },
+ "dendrite-chat": {
+  "value": false,
+  "reason": "large strict pass: Offline Mock provider requires no account"
+ },
+ "dev-loader-updater": {
+  "value": false,
+  "reason": "large strict pass: Gitea access token is optional for private sources"
+ },
+ "didasync": {
+  "value": true,
+  "reason": "large strict pass: Authorize connects your Dida365 or TickTick account"
+ },
+ "diff-sync-webdav": {
+  "value": true,
+  "reason": "large strict pass: Requires a WebDAV server or OneDrive account"
+ },
+ "digital-desk": {
+  "value": false,
+  "reason": "large strict pass: WeRead integration is optional; dashboard remains available"
+ },
+ "discord-emoji-picker": {
+  "value": false,
+  "reason": "large strict pass: Core reads vault image folders; fully offline by default."
+ },
+ "distributed-sync": {
+  "value": true,
+  "reason": "large strict pass: Requires your own Cloudflare Worker and device token."
+ },
+ "dm-kit-sync": {
+  "value": true,
+  "reason": "large strict pass: A free DM Kit account is required to sync."
+ },
+ "do-it-sync": {
+  "value": true,
+  "reason": "large strict pass: A do-it account is required."
+ },
+ "docferry": {
+  "value": true,
+  "reason": "large strict pass: Sign in with a Bondie account is required."
+ },
+ "docli-connect": {
+  "value": true,
+  "reason": "large strict pass: Sign in to docli and choose a workspace."
+ },
+ "docx-styler": {
+  "value": false,
+  "reason": "large strict pass: Free export works locally; Pro license is optional."
+ },
+ "dora-dashboard": {
+  "value": false,
+  "reason": "large strict pass: Core dashboard works offline; external connections are optional."
+ },
+ "download-tracker": {
+  "value": false,
+  "reason": "large strict pass: A GitHub token is optional."
+ },
+ "dropbox-photo-grid": {
+  "value": true,
+  "reason": "large strict pass: Requires Dropbox authentication to access your photos."
+ },
+ "dropit": {
+  "value": false,
+  "reason": "large strict pass: Own devices join one account with a code; no external key."
+ },
+ "druhy-mozek": {
+  "value": false,
+  "reason": "large strict pass: Works without AI; nothing is sent anywhere."
+ },
+ "dsh-math-assistant": {
+  "value": true,
+  "reason": "large strict pass: Requires DeepSeek Harness with a configured DeepSeek model."
+ },
+ "dsh-ob": {
+  "value": true,
+  "reason": "large strict pass: Chat requires a configured LLM provider and API key."
+ },
+ "duckdb-motherduck": {
+  "value": false,
+  "reason": "large strict pass: Works entirely offline with local DuckDB WASM."
+ },
+ "easy-bookkeeping": {
+  "value": false,
+  "reason": "large strict pass: Everyday bookkeeping works offline."
+ },
+ "easy-latex": {
+  "value": false,
+  "reason": "large strict pass: AI feature is optional; completion works without API."
+ },
+ "eduaiot-wechat-sync": {
+  "value": true,
+  "reason": "large strict pass: Account required; WeChat login via mini program."
+ },
+ "elton-reader-books": {
+  "value": false,
+  "reason": "large strict pass: Reader works fully offline; AI features off by default."
+ },
+ "english-learning-assistant": {
+  "value": false,
+  "reason": "large strict pass: Local features work when API is not configured."
+ },
+ "environment-variables": {
+  "value": false,
+  "reason": "large strict pass: Everything runs on your computer, with no external service in between."
+ },
+ "epochgram": {
+  "value": false,
+  "reason": "large strict pass: Epochgram Pro adds optional cloud AI and license features."
+ },
+ "eudic-reading-bridge": {
+  "value": false,
+  "reason": "large strict pass: Offline exam reference lists work without a personal Eudic login."
+ },
+ "eventide-quill": {
+  "value": false,
+  "reason": "large strict pass: Runs locally by default; prose linting has no AI cost."
+ },
+ "excavelo": {
+  "value": true,
+  "reason": "large strict pass: Works with Claude Code Pro/Max login or an Anthropic API key."
+ },
+ "exmemo-client": {
+  "value": false,
+  "reason": "large strict pass: Local search works without installing or registering an ExMemo server."
+ },
+ "exo-agent": {
+  "value": false,
+  "reason": "large strict pass: Supports local models through opencode, Ollama, or LM Studio."
+ },
+ "explain-selection-with-ai": {
+  "value": false,
+  "reason": "large strict pass: Ollama and other local OpenAI-compatible endpoints require no API key."
+ },
+ "feishu-docs-publisher": {
+  "value": true,
+  "reason": "large strict pass: Requires a Feishu or Lark account and browser authorization."
+ },
+ "feishu-lark-sync": {
+  "value": true,
+  "reason": "large strict pass: Requires binding your own Feishu/Lark app and authorizing user access."
+ },
+ "filen-vault-sync": {
+  "value": true,
+  "reason": "large strict pass: A Filen account is required, even on the free plan."
+ },
+ "flashcard-studio": {
+  "value": false,
+  "reason": "large strict pass: Cards and schedules stay local; AI generation is optional."
+ },
+ "flightclub-markdown": {
+  "value": true,
+  "reason": "large strict pass: Sync and collaboration require pairing an approved FlightClub account."
+ },
+ "flomo-importer-sync": {
+  "value": true,
+  "reason": "large strict pass: Flomo sync uses your Bearer Token or Pro webhook account."
+ },
+ "folder-git": {
+  "value": false,
+  "reason": "large strict pass: Core Git operations are local; remote tokens are optional."
+ },
+ "formula-r": {
+  "value": false,
+  "reason": "large strict pass: Local validation works without an API key; AI checks are optional."
+ },
+ "foxycape-pdf": {
+  "value": false,
+  "reason": "large strict pass: PDF reading and Microsoft translation work without your own API key."
+ },
+ "free-solo-codex-bridge": {
+  "value": true,
+  "reason": "large strict pass: Requires an existing Codex sign-in or ChatGPT account sign-in."
+ },
+ "garmin-connect": {
+  "value": true,
+  "reason": "large strict pass: Requires signing in to your Garmin account to sync data."
+ },
+ "garmin-health-sync": {
+  "value": true,
+  "reason": "large strict pass: Requires your Garmin email and password or browser sign-in."
+ },
+ "geo-capture": {
+  "value": false,
+  "reason": "large strict pass: Google Places is optional; OpenStreetMap and local EXIF work without it."
+ },
+ "github": {
+  "value": true,
+  "reason": "large strict pass: Imports starred repositories from your GitHub account; username required, token optional."
+ },
+ "github-app-sync": {
+  "value": true,
+  "reason": "large strict pass: Requires a private GitHub repository and your own GitHub App."
+ },
+ "github-contributions": {
+  "value": false,
+  "reason": "large strict pass: Local Git mode runs git log locally; GitHub OAuth/PAT is optional."
+ },
+ "github-copilot": {
+  "value": true,
+  "reason": "large strict pass: Requirements list an active GitHub Copilot subscription."
+ },
+ "github-copilot-integration": {
+  "value": true,
+  "reason": "large strict pass: Requires an active GitHub Copilot subscription and authenticated CLI."
+ },
+ "github-enterprise-sync": {
+  "value": true,
+  "reason": "large strict pass: Sync requires GitHub OAuth device-flow sign-in to a repository."
+ },
+ "github-stars": {
+  "value": false,
+  "reason": "large strict pass: GitHub API token is optional only for higher rate limits."
+ },
+ "github-wiki-sync": {
+  "value": true,
+  "reason": "large strict pass: Wiki sync requires GitHub sign-in or a personal access token."
+ },
+ "gitvault-sync": {
+  "value": true,
+  "reason": "large strict pass: Setup requires a GitHub account and private repository sign-in."
+ },
+ "glint-capture-organizer": {
+  "value": false,
+  "reason": "large strict pass: Defaults to a local heuristic organizer; model endpoints optional."
+ },
+ "glitter-idea": {
+  "value": false,
+  "reason": "large strict pass: AI Polish is optional and only needs a key if enabled."
+ },
+ "global-book-search": {
+  "value": false,
+  "reason": "large strict pass: Goodreads, Open Library, Apple Books and others work straight away."
+ },
+ "gmail-crm": {
+  "value": true,
+  "reason": "large strict pass: Gmail sync requires a Google account and Google OAuth authorization."
+ },
+ "gramps-web": {
+  "value": true,
+  "reason": "large strict pass: Setup requires server URL, username, password and sign-in."
+ },
+ "granola-sync-plus": {
+  "value": true,
+  "reason": "large strict pass: Does not work without Granola installed or an official API key."
+ },
+ "graphene": {
+  "value": false,
+  "reason": "large strict pass: Ollama local embeddings are free; OpenAI key is optional."
+ },
+ "grill": {
+  "value": false,
+  "reason": "large strict pass: Starts free with no API key; own keys are optional."
+ },
+ "grimoire": {
+  "value": true,
+  "reason": "large strict pass: Requires an installed provider CLI with its own account/API setup."
+ },
+ "groundwork": {
+  "value": true,
+  "reason": "large strict pass: An account is required before the tutor will run."
+ },
+ "grove-reader": {
+  "value": false,
+  "reason": "large strict pass: Optional AI features run against your own endpoint"
+ },
+ "gtc-sync": {
+  "value": false,
+  "reason": "large strict pass: Token is optional; default is empty with local WebSocket URL"
+ },
+ "habitude-checklist": {
+  "value": false,
+  "reason": "large strict pass: Plugin remains free and works without a Habitude account"
+ },
+ "handylearn": {
+  "value": false,
+  "reason": "large strict pass: Leave the key empty to disable AI examples"
+ },
+ "harang-contacts": {
+  "value": true,
+  "reason": "large strict pass: Add a CardDAV server profile with username and password"
+ },
+ "harang-nextcloud": {
+  "value": true,
+  "reason": "large strict pass: Requires connecting a Nextcloud account via Login Flow v2"
+ },
+ "hardcover-sync": {
+  "value": true,
+  "reason": "large strict pass: Sync requires a Hardcover account and sign-in"
+ },
+ "helenite": {
+  "value": true,
+  "reason": "large strict pass: Synchronization requires an active paid subscription"
+ },
+ "hexo-send": {
+  "value": false,
+  "reason": "large strict pass: All core features work without AI"
+ },
+ "hi-note": {
+  "value": false,
+  "reason": "large strict pass: Highlights and comments are stored locally in .hinote"
+ },
+ "hilighter": {
+  "value": false,
+  "reason": "large strict pass: Highlight cards and navigation work without AI chat"
+ },
+ "hitppt-connect": {
+  "value": true,
+  "reason": "large strict pass: Requires a HitPPT account and vault pairing"
+ },
+ "homebound-webdav": {
+  "value": true,
+  "reason": "large strict pass: Setup requires WebDAV address, account, and password"
+ },
+ "htmlto-link": {
+  "value": false,
+  "reason": "large strict pass: API token is optional; empty means guest sharing"
+ },
+ "i-have-a-game-idea": {
+  "value": false,
+  "reason": "large strict pass: Free interview works with no API key"
+ },
+ "ical-plugin-pro": {
+  "value": false,
+  "reason": "large strict pass: GitHub Gist sync is optional; local ICS export works"
+ },
+ "icor-for-life-chat": {
+  "value": true,
+  "reason": "large strict pass: Chat requires Claude Code, Codex, or your own API key"
+ },
+ "image-notes-photes-io": {
+  "value": true,
+  "reason": "large strict pass: Requires logging in to a Pixno account and AI credits"
+ },
+ "image-to-markdown": {
+  "value": false,
+  "reason": "large strict pass: Uses a local vision LLM, fully offline"
+ },
+ "imdb-sync": {
+  "value": false,
+  "reason": "large strict pass: OMDb API key is optional for extra metadata"
+ },
+ "impact-forge": {
+  "value": false,
+  "reason": "large strict pass: Gemini key optional; Ollama runs fully locally without any key."
+ },
+ "inbox-sync": {
+  "value": false,
+  "reason": "large strict pass: Uses your own WebDAV/S3 credentials for your own storage, not a service key."
+ },
+ "inkedmark": {
+  "value": false,
+  "reason": "large strict pass: Manual recognition default never uses network; cloud AI key optional."
+ },
+ "iris-transcript": {
+  "value": false,
+  "reason": "large strict pass: YouTube transcription is free without API key; LLM step optional."
+ },
+ "jarvis-outpost-sync": {
+  "value": false,
+  "reason": "large strict pass: Talks only to your self-hosted Outpost server you configure yourself."
+ },
+ "journalit": {
+  "value": false,
+  "reason": "large strict pass: Free trading journal with no account needed; core is local-first."
+ },
+ "kairo-quick-capture": {
+  "value": false,
+  "reason": "large strict pass: Main capture workflow stays local; account only for optional billing."
+ },
+ "kamino-sync": {
+  "value": false,
+  "reason": "large strict pass: Syncs to your own self-hosted Kamino server, no external service key."
+ },
+ "katmer-code": {
+  "value": true,
+  "reason": "large strict pass: Core AI chat requires Claude Pro/Max or ChatGPT Plus subscription login."
+ },
+ "keep-writing": {
+  "value": false,
+  "reason": "large strict pass: Everything works without a model endpoint; AI question generation optional."
+ },
+ "kgdistiller": {
+  "value": false,
+  "reason": "large strict pass: Local knowledge base; lookup without agent makes no network request."
+ },
+ "khiip": {
+  "value": false,
+  "reason": "large strict pass: Thin client over local daemon; key auto-read from local auth.toml."
+ },
+ "kindle-mail": {
+  "value": false,
+  "reason": "large strict pass: Uses your own SMTP email account credentials, not an external API key."
+ },
+ "kirio-highlights": {
+  "value": true,
+  "reason": "large strict pass: Requires Kirio account login (email/password) to sync highlights via Supabase."
+ },
+ "knowgrove": {
+  "value": false,
+  "reason": "large strict pass: Local-first workflow; no AI setup needed, providers optional."
+ },
+ "knowstruct": {
+  "value": false,
+  "reason": "large strict pass: Requires no account or payment; MinerU OCR token optional only."
+ },
+ "kotoba-insert": {
+  "value": false,
+  "reason": "large strict pass: Offline dictionary lookup is core; AI lookup with key is optional."
+ },
+ "kuroai": {
+  "value": true,
+  "reason": "large strict pass: Requires Copilot signup or your own agent account/provider key."
+ },
+ "language-made-easy": {
+  "value": false,
+  "reason": "large strict pass: Base features free; AI features optional with your own API key."
+ },
+ "language-tool": {
+  "value": false,
+  "reason": "large strict pass: Free public LanguageTool endpoint needs no key; premium optional."
+ },
+ "languagetool": {
+  "value": false,
+  "reason": "large strict pass: Free API or self-hosted server works; premium key only for extra features."
+ },
+ "lareia-write-reflect": {
+  "value": true,
+  "reason": "large strict pass: \"Exige uma conta Lareia\" \u2014 requires a Lareia account to sync."
+ },
+ "lark-wiki-sync": {
+  "value": true,
+  "reason": "large strict pass: Requires lark-cli config init with tenant/app credentials and auth login scopes."
+ },
+ "leetcode-chinese": {
+  "value": true,
+  "reason": "large strict pass: Login and submission require a LeetCode China account; cookie configured in settings."
+ },
+ "lens": {
+  "value": false,
+  "reason": "large strict pass: Works with local models (Ollama, LM Studio) with no API key; key only for hosted providers."
+ },
+ "life-map": {
+  "value": false,
+  "reason": "large strict pass: Plots local notes/GeoJSON/CSV; key-free basemaps (OpenFreeMap) available; HTTP API optional."
+ },
+ "lifeworld": {
+  "value": false,
+  "reason": "large strict pass: Core planner runs on local vault notes; Todoist/ClickUp tokens only for optional integrations."
+ },
+ "lingotuner": {
+  "value": false,
+  "reason": "large strict pass: \"Local by design... Nothing leaves your machine\"; hosted provider only if user adds key."
+ },
+ "linked-attachments": {
+  "value": false,
+  "reason": "large strict pass: Local-only storage mode needs no account or cloud key; S3 keys only for S3 mode."
+ },
+ "linvau": {
+  "value": true,
+  "reason": "large strict pass: \"Account required to publish\" \u2014 publishing needs a LINVAU account (email + code)."
+ },
+ "lissex-vault-scope": {
+  "value": false,
+  "reason": "large strict pass: Local dashboard; GitHub token only for optional GitHub sync feature."
+ },
+ "llm-endpoint-manager": {
+  "value": false,
+  "reason": "large strict pass: Just stores endpoints; tokens optional and local servers work without any key."
+ },
+ "llm-settings-translator": {
+  "value": false,
+  "reason": "large strict pass: Works with local Ollama/LM Studio; API key optional for local/free services."
+ },
+ "local-pdf-annotator": {
+  "value": false,
+  "reason": "large strict pass: Local PDF annotation core; AI assistant is optional and needs a key only if used."
+ },
+ "local-rest-api-second-brain-mcp-extension": {
+  "value": false,
+  "reason": "large strict pass: Local semantic search over the vault; auth handled by parent plugin, none needed here."
+ },
+ "lodestone": {
+  "value": false,
+  "reason": "large strict pass: Talks to local ACP agent executables; plugin itself takes no API key."
+ },
+ "loom-personal": {
+  "value": false,
+  "reason": "large strict pass: AI is optional and Off by default; Ollama local mode needs no key."
+ },
+ "macros": {
+  "value": false,
+  "reason": "large strict pass: Open Food Facts needs no API key and manual entry exists; other databases optional."
+ },
+ "magical-cards": {
+  "value": false,
+  "reason": "large strict pass: Local card browsing; WeChat Reading API key only for optional import feature."
+ },
+ "mailstone": {
+  "value": true,
+  "reason": "large strict pass: Requires an IMAP/SMTP account with app-specific password to sync mail."
+ },
+ "maps-timeline": {
+  "value": false,
+  "reason": "large strict pass: OpenStreetMap/Esri basemaps free, no key; Google key optional."
+ },
+ "marimo-native": {
+  "value": false,
+  "reason": "large strict pass: Runs local Python runtime; AI provider is optional."
+ },
+ "markdown-to-card": {
+  "value": false,
+  "reason": "large strict pass: Renders cards locally; AI rewriting optional via Gemini or local CLI."
+ },
+ "mastodon-threading": {
+  "value": true,
+  "reason": "large strict pass: Requires connecting to your Mastodon server account and OAuth authorization."
+ },
+ "mathlive": {
+  "value": false,
+  "reason": "large strict pass: Visual LaTeX editing is local; cloud scanner optional, self-hostable."
+ },
+ "max-sync": {
+  "value": true,
+  "reason": "large strict pass: Requires a personal user token from the bot (/token)."
+ },
+ "mcp-vault-connector": {
+  "value": false,
+  "reason": "large strict pass: Local loopback bridge with self-generated bearer token only."
+ },
+ "mcq-tracker": {
+  "value": false,
+  "reason": "large strict pass: Works offline; AI optional with own provider key or local agent."
+ },
+ "md-beautify": {
+  "value": false,
+  "reason": "large strict pass: Local beautification/export; cloud image upload is optional."
+ },
+ "mdfriday-sync": {
+  "value": true,
+  "reason": "large strict pass: Sync requires CouchDB credentials or a paid MDFriday license key."
+ },
+ "media-importer": {
+  "value": false,
+  "reason": "large strict pass: Local vault backend default; WebDAV/S3 optional."
+ },
+ "mega-route": {
+  "value": true,
+  "reason": "large strict pass: A MEGA account is required to sign in and sync."
+ },
+ "memex": {
+  "value": true,
+  "reason": "large strict pass: Setup requires signing in with your Memex account."
+ },
+ "memmaster": {
+  "value": false,
+  "reason": "large strict pass: Flashcards/FSRS local-only; AI tests optional."
+ },
+ "memos-notes-sync": {
+  "value": true,
+  "reason": "large strict pass: Sync requires an access token for the Memos server."
+ },
+ "mentor": {
+  "value": true,
+  "reason": "large strict pass: Requires your own paid Anthropic account via Claude Code."
+ },
+ "merge-open-target": {
+  "value": false,
+  "reason": "large strict pass: Fully offline by default; optional TypeSafe AI key."
+ },
+ "meridian-timeline": {
+  "value": false,
+  "reason": "large strict pass: Main processing workflow stays local; account only for billing."
+ },
+ "mica-webp-optimizer": {
+  "value": false,
+  "reason": "large strict pass: Local image conversion; account section only for purchases."
+ },
+ "microsoft-todo-panel": {
+  "value": true,
+  "reason": "large strict pass: Requires a Microsoft account and your own app registration client ID."
+ },
+ "mindmap-ai": {
+  "value": false,
+  "reason": "large strict pass: Uses local Ollama; Exa key only for optional web research."
+ },
+ "mininote": {
+  "value": true,
+  "reason": "large strict pass: Requires a mininote account and OAuth sign-in to publish."
+ },
+ "moon-server-publisher": {
+  "value": false,
+  "reason": "large strict pass: API key and secret for Moon server are marked optional."
+ },
+ "morgen-tasks": {
+  "value": true,
+  "reason": "large strict pass: Requires signing up to Morgen and connecting a Morgen account."
+ },
+ "motusai-vault-agent": {
+  "value": false,
+  "reason": "large strict pass: Connects to local MotusAI Seed app; no external key required."
+ },
+ "ms-todo-sync": {
+  "value": true,
+  "reason": "large strict pass: Core sync requires logging in with a Microsoft account."
+ },
+ "mysync": {
+  "value": false,
+  "reason": "large strict pass: Syncs to user's own self-hosted Nextcloud/OpenCloud/CouchDB."
+ },
+ "naver-blog-importer": {
+  "value": false,
+  "reason": "large strict pass: Public blog import needs no key; AI features are optional."
+ },
+ "navidrome-in-text-player": {
+  "value": false,
+  "reason": "large strict pass: Uses credentials for the user's own Navidrome server only."
+ },
+ "nebula-focus": {
+  "value": false,
+  "reason": "large strict pass: Local vault UI; optional AI features use user-configured APIs."
+ },
+ "nectenda": {
+  "value": true,
+  "reason": "large strict pass: Plugin requires an account and server; nothing works without one."
+ },
+ "nekote-blog": {
+  "value": true,
+  "reason": "large strict pass: Requires a Nekote Blog account and blog to publish to."
+ },
+ "nested-reader": {
+  "value": true,
+  "reason": "large strict pass: Core answers are generated by an AI model the user must configure."
+ },
+ "neural-composer": {
+  "value": false,
+  "reason": "large strict pass: Fully local with Ollama; hosted provider keys are optional."
+ },
+ "neuro-roadmap": {
+  "value": false,
+  "reason": "large strict pass: Local vault planning; Google Calendar sync is optional."
+ },
+ "neurovim": {
+  "value": false,
+  "reason": "large strict pass: Game works locally; CIPHER LLM uplink is optional."
+ },
+ "nextdeck": {
+  "value": false,
+  "reason": "large strict pass: Local kanban core; Nextcloud sync uses own self-hosted server."
+ },
+ "nextsync": {
+  "value": false,
+  "reason": "large strict pass: Needs app password for user's own Nextcloud, not a third-party key."
+ },
+ "nodra": {
+  "value": true,
+  "reason": "large strict pass: Requires a Nodra account; sync does nothing without sign-in."
+ },
+ "note-cli": {
+  "value": true,
+  "reason": "large strict pass: Core AI actions require user's Claude Code, Codex, or OpenRouter account."
+ },
+ "note-listener": {
+  "value": false,
+  "reason": "large strict pass: Edge TTS is the default and needs no API key."
+ },
+ "note-reader": {
+  "value": false,
+  "reason": "large strict pass: Local Web Speech API TTS works without a key."
+ },
+ "notecloud-sync": {
+  "value": true,
+  "reason": "large strict pass: A NoteCloud account and internet access are required."
+ },
+ "notekit-edit": {
+  "value": true,
+  "reason": "large strict pass: Requires a subscription, API key, or compatible agent account."
+ },
+ "nous": {
+  "value": false,
+  "reason": "large strict pass: A free local Ollama model needs no key."
+ },
+ "ntfy-sync": {
+  "value": false,
+  "reason": "large strict pass: Public ntfy topics need no account or key."
+ },
+ "obi-i": {
+  "value": true,
+  "reason": "large strict pass: Requires an installed, signed-in AI tool account."
+ },
+ "obpb-backup": {
+  "value": true,
+  "reason": "large strict pass: Requires PocketBase base URL and user email/password."
+ },
+ "obsidian-languagetool-plugin": {
+  "value": false,
+  "reason": "large strict pass: Works with the free public LanguageTool API."
+ },
+ "oh-my-claudian": {
+  "value": true,
+  "reason": "large strict pass: Requires an account or API config for an agent."
+ },
+ "okf-wiki": {
+  "value": false,
+  "reason": "large strict pass: Runs a local MCP server; contacts no remote service."
+ },
+ "onlyworlds-builder": {
+  "value": false,
+  "reason": "large strict pass: Local-only worlds send nothing and need no account."
+ },
+ "ontoflow": {
+  "value": false,
+  "reason": "large strict pass: BYO local endpoint keeps notes on your machine."
+ },
+ "ontomark": {
+  "value": false,
+  "reason": "large strict pass: Offline by default; model endpoint is optional."
+ },
+ "onyx-boox-sync": {
+  "value": false,
+  "reason": "large strict pass: Transcription is opt-in and needs your own key."
+ },
+ "opencontent": {
+  "value": false,
+  "reason": "large strict pass: Manual workflows work without an AI provider."
+ },
+ "openyolo": {
+  "value": true,
+  "reason": "large strict pass: Requires opencode installed and provider auth login."
+ },
+ "pageden-sync": {
+  "value": true,
+  "reason": "large strict pass: Requires a Pageden workspace and login."
+ },
+ "paper-college": {
+  "value": true,
+  "reason": "large strict pass: Account required; no offline or local-only mode."
+ },
+ "passagewise": {
+  "value": false,
+  "reason": "large strict pass: Kindle import is free and uses no network."
+ },
+ "paste-for-research-bridge": {
+  "value": false,
+  "reason": "large strict pass: AI assistance is off by default; built-in search and spaced review work offline."
+ },
+ "pcloud-vault-clone": {
+  "value": true,
+  "reason": "large strict pass: Requires a pCloud account; only network use is talking to pCloud's API."
+ },
+ "pdf-hover-translator": {
+  "value": false,
+  "reason": "large strict pass: Translation can use a local Ollama model on-device; remote services optional."
+ },
+ "peerdraft": {
+  "value": true,
+  "reason": "large strict pass: Collaboration requires Peerdraft; the creator of a shared document needs an account."
+ },
+ "pensio-sync": {
+  "value": true,
+  "reason": "large strict pass: Account required: a free Pensio account is needed; sends journal content to Pensio servers."
+ },
+ "personal-config-sync": {
+  "value": true,
+  "reason": "large strict pass: Requires username and App Password for an external WebDAV server (Jianguoyun/Nextcloud)."
+ },
+ "personal-google-tasks": {
+  "value": true,
+  "reason": "large strict pass: Core function needs Google sign-in via OAuth consent to access Google Tasks."
+ },
+ "pi-edge": {
+  "value": false,
+  "reason": "large strict pass: Pairs with a local Pi bridge on your own computer; no external service or key."
+ },
+ "pi-teacher": {
+  "value": true,
+  "reason": "large strict pass: Runs on models/authentication already configured in Pi, i.e. user's own subscription or API-key provider."
+ },
+ "pieces-for-developers": {
+  "value": false,
+  "reason": "large strict pass: Can query local LLMs; cloud endpoints are leveraged but local models are supported."
+ },
+ "plain-ledger": {
+  "value": false,
+  "reason": "large strict pass: Data stays in vault-local JSON; no third-party app or cloud service; activation is a license, not a service key."
+ },
+ "planning-dashboard": {
+  "value": false,
+  "reason": "large strict pass: Local timelines by default; TickTick token only for optional synchronization."
+ },
+ "plaud-importer": {
+  "value": true,
+  "reason": "large strict pass: Requires signing in to a Plaud account; stores the Plaud session token to import recordings."
+ },
+ "pocketbook-cloud-highlight-importer": {
+  "value": true,
+  "reason": "large strict pass: Requires a Pocketbook Cloud account; setup asks for username and password login."
+ },
+ "prompt-flow": {
+  "value": false,
+  "reason": "large strict pass: Works with local Ollama by default; API keys only for optional OpenAI-compatible services."
+ },
+ "prosefix": {
+  "value": false,
+  "reason": "large strict pass: Runs locally via Homebrew-installed prosefix; language model optional."
+ },
+ "pubmed-fetcher": {
+  "value": false,
+  "reason": "large strict pass: PubMed, DOI, arXiv need no key; WoS key required only for WoS lookups, PubMed key optional."
+ },
+ "pumice": {
+  "value": false,
+  "reason": "large strict pass: Syncs to a self-hosted server the user runs themselves; token is for own server, not an external service."
+ },
+ "qard": {
+  "value": false,
+  "reason": "large strict pass: Manual flashcard study works without AI or a network connection; AI features optional."
+ },
+ "qiaomu-audio": {
+  "value": false,
+  "reason": "large strict pass: System speech and local models do not upload text; cloud providers with keys are optional."
+ },
+ "quests-list": {
+  "value": false,
+  "reason": "large strict pass: Core lists work locally; calendar sync is optional."
+ },
+ "quick-daily-note": {
+  "value": false,
+  "reason": "large strict pass: Daily notes/todos are local; email is optional Web3Forms."
+ },
+ "quick-zh": {
+  "value": false,
+  "reason": "large strict pass: Google is default and requires no configuration."
+ },
+ "rag-chat": {
+  "value": false,
+  "reason": "large strict pass: Local LLM providers need no API key."
+ },
+ "readest-highlights-web": {
+  "value": true,
+  "reason": "large strict pass: Requires a Readest account with cloud sync enabled."
+ },
+ "reading-vault": {
+  "value": false,
+  "reason": "large strict pass: Free reading/highlights need no account; Pro and AI optional."
+ },
+ "readingrate": {
+  "value": true,
+  "reason": "large strict pass: Account required; without one it has nothing to sync."
+ },
+ "readwise-mirror": {
+  "value": true,
+  "reason": "large strict pass: Mirrors Readwise via OAuth/access token authentication."
+ },
+ "recipe-vault": {
+  "value": false,
+  "reason": "large strict pass: Import/manual recipes need no key; AI edits optional."
+ },
+ "reel": {
+  "value": false,
+  "reason": "large strict pass: Stats computed from frontmatter; no user key stated required."
+ },
+ "relatetime": {
+  "value": false,
+  "reason": "large strict pass: Local rule engine works; LLM inference is optional."
+ },
+ "remarkable-synchronizer": {
+  "value": true,
+  "reason": "large strict pass: Requires reMarkable account/cloud or rmfakecloud connection."
+ },
+ "remarkable-two-way-sync": {
+  "value": true,
+  "reason": "large strict pass: Syncs over official reMarkable cloud after pairing account."
+ },
+ "research-connected": {
+  "value": false,
+  "reason": "large strict pass: OpenAlex API key is optional and recommended only."
+ },
+ "research-radar": {
+  "value": false,
+  "reason": "large strict pass: Core discovery needs no account; keyless translation exists."
+ },
+ "research-shelf": {
+  "value": false,
+  "reason": "large strict pass: KOFIC/KOCCA need no key; other keys optional."
+ },
+ "retype": {
+  "value": false,
+  "reason": "large strict pass: Runs local Retype CLI; license key not required for core."
+ },
+ "rpg-manager": {
+  "value": false,
+  "reason": "large strict pass: Campaign manager is local; ChatGPT integration optional."
+ },
+ "safi-site-audit": {
+  "value": false,
+  "reason": "large strict pass: Local crawler audits sites; PageSpeed key optional."
+ },
+ "saive": {
+  "value": true,
+  "reason": "large strict pass: Account required; sync pulls from Saive service."
+ },
+ "scholar": {
+  "value": false,
+  "reason": "large strict pass: SemanticScholar API key only avoids rate limiting; local library works without it."
+ },
+ "scriben": {
+  "value": true,
+  "reason": "large strict pass: Requires a Scriben account and Connect approval token for syncing."
+ },
+ "seafile-improved": {
+  "value": true,
+  "reason": "large strict pass: Sync requires Seafile server login, password/SSO, or API token."
+ },
+ "sediment": {
+  "value": false,
+  "reason": "large strict pass: Local write auditing; generated local agent token, no external account."
+ },
+ "self-hosted-vault-sync": {
+  "value": true,
+  "reason": "large strict pass: Requires sync-server URL and bootstrap/pairing auth token."
+ },
+ "selfgrow": {
+  "value": false,
+  "reason": "large strict pass: API key required only for optional AI features; local capture works."
+ },
+ "selfsync-cloud": {
+  "value": true,
+  "reason": "large strict pass: Requires a Selfsync Cloud account, created on first sync."
+ },
+ "semantic-linker": {
+  "value": false,
+  "reason": "large strict pass: Defaults to local Ollama embeddings; external API key optional."
+ },
+ "shiori-bookshelf": {
+  "value": false,
+  "reason": "large strict pass: Local bookshelf works without key; Gemini key only for optional metadata."
+ },
+ "sillage": {
+  "value": true,
+  "reason": "large strict pass: Requires installed and authenticated Mistral Vibe CLI (`vibe --setup`)."
+ },
+ "simple-microsoft-todo": {
+  "value": true,
+  "reason": "large strict pass: Core task sync requires Microsoft OAuth sign-in account."
+ },
+ "simple-note-sync": {
+  "value": true,
+  "reason": "large strict pass: Requires Blueee Notes account and registration invite."
+ },
+ "simple-sync-notes": {
+  "value": true,
+  "reason": "large strict pass: CouchDB sync requires user-supplied username and password credentials."
+ },
+ "simple-webdav": {
+  "value": true,
+  "reason": "large strict pass: WebDAV sync requires server username and password."
+ },
+ "simple-wordbook": {
+  "value": false,
+  "reason": "large strict pass: Local highlighting and study work; AI lookup keys optional."
+ },
+ "sir-scribbles": {
+  "value": true,
+  "reason": "large strict pass: Requires a signed-in Kiro account and installed Kiro CLI."
+ },
+ "smart-composer": {
+  "value": true,
+  "reason": "large strict pass: AI chat requires an API key or connected provider subscription account."
+ },
+ "snapshot-relay": {
+  "value": true,
+  "reason": "large strict pass: Requires self-hosted relay URL and bearer access token."
+ },
+ "social-archiver": {
+  "value": true,
+  "reason": "large strict pass: Archiving is tied to a Social Archiver account and service quotas."
+ },
+ "source-workbench": {
+  "value": false,
+  "reason": "large strict pass: Local reading works alone; feeds and AI integrations are optional."
+ },
+ "spaced-writing": {
+  "value": false,
+  "reason": "large strict pass: Local FSRS-6 reviews of vault notes; AI check is optional only."
+ },
+ "stratum": {
+  "value": true,
+  "reason": "large strict pass: Requires a Stratum account sign-in and Zotero account authorization."
+ },
+ "study-desk-claude": {
+  "value": false,
+  "reason": "large strict pass: Office file viewing/editing works locally; Claude features optional."
+ },
+ "summarize-video-to-text": {
+  "value": true,
+  "reason": "large strict pass: Account required; sends video link and account token to summarizevideototext.com."
+ },
+ "supernote-cloud-sync": {
+  "value": true,
+  "reason": "large strict pass: Core mirror requires sign in to Supernote Cloud account."
+ },
+ "sync-engine": {
+  "value": false,
+  "reason": "large strict pass: Syncs to the user's own S3/WebDAV/Drive/Dropbox backends, no plugin service."
+ },
+ "sync-open": {
+  "value": false,
+  "reason": "large strict pass: Local link-waiting logic; works with any vault sync tool, no keys."
+ },
+ "synced-vault": {
+  "value": false,
+  "reason": "large strict pass: Syncs to the user's own Dropbox app folder; no third-party service account."
+ },
+ "synch": {
+  "value": false,
+  "reason": "large strict pass: Works self-hosted with custom API URL; Synch account only for hosted option."
+ },
+ "syncify": {
+  "value": false,
+  "reason": "large strict pass: Self-hosted server with vault secret; no external service account."
+ },
+ "systemsculpt-ai": {
+  "value": false,
+  "reason": "large strict pass: Chat works with your own signed-in Claude Code/Codex; hosted AI optional."
+ },
+ "task-hub": {
+  "value": false,
+  "reason": "large strict pass: Core vault task management is local; TickTick token optional."
+ },
+ "tasklist": {
+  "value": false,
+  "reason": "large strict pass: Local SQLite task database and workboard; AI integration optional."
+ },
+ "tasknotes-caldav": {
+  "value": false,
+  "reason": "large strict pass: Syncs to the user's own CalDAV server with their credentials."
+ },
+ "tasknotes-jira": {
+  "value": false,
+  "reason": "large strict pass: Delegates Jira authentication to the Jira Issue plugin; stores no credentials."
+ },
+ "tasks-caldav-sync": {
+  "value": false,
+  "reason": "large strict pass: Syncs with the user's own CalDAV server credentials, not a plugin service."
+ },
+ "team-core": {
+  "value": false,
+  "reason": "large strict pass: Uses team's own Git repo and S3-compatible bucket credentials."
+ },
+ "team-relay-sync": {
+  "value": false,
+  "reason": "large strict pass: Self-hosted server option; hosted entire.vc account optional."
+ },
+ "teleprompter-plus": {
+  "value": false,
+  "reason": "large strict pass: Runs locally; ElevenLabs only if you bring your own key."
+ },
+ "templify": {
+  "value": false,
+  "reason": "large strict pass: Templates work without login; PKMer account only for some features."
+ },
+ "the-archivist": {
+  "value": true,
+  "reason": "large strict pass: \u201cYou need an account\u201d; paid closed-beta service syncs notes remotely."
+ },
+ "tidelog": {
+  "value": false,
+  "reason": "large strict pass: Free Plan/Review works locally; Pro license only unlocks extra AI features."
+ },
+ "time-tracker-invoicing": {
+  "value": false,
+  "reason": "large strict pass: Time tracking is free forever; paid key only unlocks invoice writing."
+ },
+ "tiro": {
+  "value": true,
+  "reason": "large strict pass: \u201cA Tiro account and internet connection are required\u201d; sign-in or API key needed."
+ },
+ "towrite-open-questions": {
+  "value": false,
+  "reason": "large strict pass: Daily plan and Work Pool are local; AI/backend features are optional and off."
+ },
+ "tradoshi": {
+  "value": false,
+  "reason": "large strict pass: Trades can be synced, imported from a statement, or entered by hand."
+ },
+ "trmnlcast": {
+  "value": true,
+  "reason": "large strict pass: Pushing screens requires the user\u2019s TRMNL private-plugin webhook UUID."
+ },
+ "true-recall": {
+  "value": false,
+  "reason": "large strict pass: FSRS reviews are local-first; AI key/Pro and cloud sync are optional."
+ },
+ "typecho-smart-publisher": {
+  "value": true,
+  "reason": "large strict pass: Publishing requires the user\u2019s Typecho username and password via XML-RPC."
+ },
+ "uct-notebook-sync": {
+  "value": true,
+  "reason": "large strict pass: Requires a UCT Intelligence account with an active subscription and connect code."
+ },
+ "unabyss": {
+  "value": true,
+  "reason": "large strict pass: Sync requires OAuth 2.0 connect to the user\u2019s Unabyss account."
+ },
+ "understory": {
+  "value": false,
+  "reason": "large strict pass: Local graph mode can run without Bondie sign-in; hosted account is default/optional."
+ },
+ "vault-bucket-bridge": {
+  "value": true,
+  "reason": "large strict pass: Requires an AWS account with IAM Identity Center SSO profile and bucket access."
+ },
+ "vault-coach": {
+  "value": false,
+  "reason": "large strict pass: Can run fully local with Ollama; cloud API keys are optional choices."
+ },
+ "vault-content-sync": {
+  "value": true,
+  "reason": "large strict pass: Requires WebDAV folder URL plus service username and password credentials."
+ },
+ "vault-fetch": {
+  "value": false,
+  "reason": "large strict pass: Public GitHub releases need no credential; private repos optionally use one."
+ },
+ "vault-force-sync": {
+  "value": true,
+  "reason": "large strict pass: GitHub remote sync uses a token supplied through Obsidian SecretStorage."
+ },
+ "vault-mcp-connector": {
+  "value": false,
+  "reason": "large strict pass: Local-only MCP mode requires no account; hosted/OAuth mode is optional."
+ },
+ "vault-publisher": {
+  "value": true,
+  "reason": "large strict pass: Publishes to GitHub Pages through the Git Data API, requiring a GitHub account."
+ },
+ "vault-reorganizer": {
+  "value": false,
+  "reason": "large strict pass: Bulk reorganization is local; OpenAI key is optional for AI naming/handwriting."
+ },
+ "vaultdav": {
+  "value": true,
+  "reason": "large strict pass: Setup requires Nextcloud username and app password"
+ },
+ "vaultguard-sync": {
+  "value": true,
+  "reason": "large strict pass: Pro signup requires payment; Community uses your AWS"
+ },
+ "vaultpilot-workbench": {
+  "value": false,
+  "reason": "large strict pass: Basic vault organization does not require a plugin account"
+ },
+ "vaultrecall": {
+  "value": false,
+  "reason": "large strict pass: SM-2 review is local; only AI quiz needs a key"
+ },
+ "video-transcript-fetch": {
+  "value": false,
+  "reason": "large strict pass: Platform captions work without a key; recognition is optional"
+ },
+ "vlm-ocr": {
+  "value": false,
+  "reason": "large strict pass: Works offline with local VLMs; Hugging Face token optional"
+ },
+ "vocabweave": {
+  "value": false,
+  "reason": "large strict pass: Syncs to local Anki; AI providers are optional"
+ },
+ "voice-notes": {
+  "value": false,
+  "reason": "large strict pass: Edge TTS needs no API key; LLM summary is optional"
+ },
+ "voice-summary-workflow": {
+  "value": false,
+  "reason": "large strict pass: Local STT and Ollama work without an API key"
+ },
+ "watchlist-notes": {
+  "value": false,
+  "reason": "large strict pass: TV shows and anime work without an API key"
+ },
+ "watchlog": {
+  "value": false,
+  "reason": "large strict pass: Everything works manually without a key"
+ },
+ "weread-vault": {
+  "value": true,
+  "reason": "large strict pass: WeRead sync requires your own WeRead account"
+ },
+ "wesight": {
+  "value": true,
+  "reason": "large strict pass: Requires a supported agent CLI installed independently"
+ },
+ "wetongbu": {
+  "value": false,
+  "reason": "large strict pass: Local clipping works without account-based sync"
+ },
+ "wisp": {
+  "value": true,
+  "reason": "large strict pass: Core chat needs membership login or BYOK key"
+ },
+ "workspace-preset-kit": {
+  "value": false,
+  "reason": "large strict pass: Normal editing is local; AI provider is optional"
+ },
+ "writeas-publisher": {
+  "value": true,
+  "reason": "large strict pass: Requires an account with write.as or WriteFreely"
+ },
+ "writing-assistant-chat": {
+  "value": false,
+  "reason": "large strict pass: LM Studio local provider needs no account or key"
+ },
+ "writing-habit": {
+  "value": true,
+  "reason": "large strict pass: A free Writing Habit account is required"
+ },
+ "xielab-creation-studio": {
+  "value": false,
+  "reason": "large strict pass: Basic workflow needs no external account"
+ },
+ "xu-git-pull": {
+  "value": false,
+  "reason": "large strict pass: Token only for private repos; public repos need none."
+ },
+ "yabacavi": {
+  "value": false,
+  "reason": "large strict pass: Todoist tasks are optional; calendar works without a token."
+ },
+ "ynote-sync": {
+  "value": true,
+  "reason": "large strict pass: Requires a Youdao Note account and authentication profile."
+ },
+ "yorum": {
+  "value": false,
+  "reason": "large strict pass: A local OpenAI-compatible server needs no key or account."
+ },
+ "yourpulse": {
+  "value": false,
+  "reason": "large strict pass: License key is optional; local tracking works offline."
+ },
+ "youtnote": {
+  "value": false,
+  "reason": "large strict pass: AI note generation is optional; API keys are optional."
+ },
+ "youtube-transcript-fetcher": {
+  "value": false,
+  "reason": "large strict pass: Transcript fetching needs no key; AI cleanup is optional."
+ },
+ "yuhanbo-task": {
+  "value": false,
+  "reason": "large strict pass: DeepSeek API key is optional and disabled by default."
+ },
+ "zync": {
+  "value": true,
+  "reason": "large strict pass: Sync requires user-entered S3 endpoint, bucket, and keys."
+ }
+}

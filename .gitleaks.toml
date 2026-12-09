@@ -1,0 +1,11 @@
+title = "plugins gitleaks config"
+
+[extend]
+useDefault = true
+
+# The AI-written profile cards contain phrases like "Bitwarden/Vaultwarden" right after the words
+# "key" or "API", which trips the generic entropy rule. Real key formats are still caught everywhere.
+[[allowlists]]
+description = "generic-api-key false positives in generated profile cards and in the unit tests' obviously fake fixtures"
+targetRules = ["generic-api-key"]
+paths = ['''data/profiles/.*\.jsonl$''', '''\.tools/ci/tests/.*\.py$''']
