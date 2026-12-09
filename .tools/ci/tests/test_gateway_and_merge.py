@@ -173,6 +173,21 @@ class RunGateway(unittest.TestCase):
         self.assertEqual((out, rc), ([], 1))
 
 
+class KnownHashes(unittest.TestCase):
+    """The gateway must not be asked for a card that any model already produced for the exact same input."""
+
+    def test_union_over_models_and_missing_files(self):
+        import profile as P
+        with tempfile.TemporaryDirectory() as d:
+            def put(tag, rows):
+                with open(os.path.join(d, f"{tag}.jsonl"), "w", encoding="utf-8") as f:
+                    f.write("".join(json.dumps(r) + "\n" for r in rows) + "\n")
+            put("large", [{"id": "a", "sourceHash": "h1"}, {"id": "b", "sourceHash": "h2"}])
+            put("glm", [{"id": "a", "sourceHash": "h3"}, {"id": "c"}])          # a card without a hash proves nothing
+            k = P.known_hashes(d, {"gw", "large", "glm"})                        # gw.jsonl does not exist
+            self.assertEqual(k, {"a": {"h1", "h3"}, "b": {"h2"}})
+
+
 class MergeTags(unittest.TestCase):
     def card(self, pid, h, ts, model, summary, uc=("sync notes to git",)):
         return {"id": pid, "summary": summary, "problem": "p", "features": ["f"], "use_cases": list(uc),

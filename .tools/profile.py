@@ -70,6 +70,23 @@ def source_hash(c):
     return hashlib.sha1(json.dumps(c, sort_keys=True).encode()).hexdigest()[:12]
 
 
+def known_hashes(profiles_dir, tags):
+    """{plugin id: set of sourceHashes already carded by any model}. Regenerating a card whose input did not
+    change would spend gateway calls on an identical answer (and the merge would discard it anyway)."""
+    known = {}
+    for tag in tags:
+        p = os.path.join(profiles_dir, f"{tag}.jsonl")
+        if not os.path.exists(p):
+            continue
+        for line in open(p, encoding="utf-8"):
+            if not line.strip():
+                continue
+            r = json.loads(line)
+            if r.get("sourceHash"):
+                known.setdefault(r["id"], set()).add(r["sourceHash"])
+    return known
+
+
 def run_vibe(batch, model, work):
     prompt = SCHEMA + "\n\nPlugins (JSON):\n" + json.dumps(batch, ensure_ascii=False) + "\n\nReturn the JSON array now."
     pf, sf, od = (os.path.join(work, n) for n in ("prompt.txt", "system.txt", "out"))
@@ -154,15 +171,11 @@ def main():
         sys.exit("refusing to profile the whole catalog: README files are missing from the vault, so every plugin would "
                  "look changed. Pass --ids (CI / diff runs) or --allow-bulk if a full run is really intended.")
     out_path = os.path.join(PROFILES, f"{args.tag}.jsonl")
-    done = {}
-    if os.path.exists(out_path):
-        for line in open(out_path, encoding="utf-8"):
-            r = json.loads(line)
-            done[r["id"]] = r.get("sourceHash")
+    known = known_hashes(PROFILES, {args.tag, "large", "glm", "gw"})
     todo = []
     for e in sel:
         c = card_input(e)
-        if done.get(e["id"]) != source_hash(c):
+        if source_hash(c) not in known.get(e["id"], ()):   # a valid card from ANY model for this exact input = nothing to do
             todo.append(c)
     print(f"{len(sel)} selected, {len(todo)} to profile with {'the gateway' if gw else args.model}")
     os.makedirs(PROFILES, exist_ok=True)
