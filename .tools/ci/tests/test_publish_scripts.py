@@ -130,6 +130,20 @@ class Scripts(unittest.TestCase):
         lines = dict(l.split("=", 1) for l in out.read_text().splitlines())
         self.assertEqual(lines, {"base_data": self.head("data"), "base_corpus": self.head("corpus")})
 
+    def test_bytes_survive_a_machine_with_autocrlf_on(self):
+        """A Windows git (core.autocrlf=true) must neither store nor export CRs: every manifest hash depends on exact bytes."""
+        cfg = self.t / "gitconfig-crlf"
+        cfg.write_text("[core]\n\tautocrlf = true\n", encoding="utf-8")
+        self.env["GIT_CONFIG_GLOBAL"] = str(cfg)
+        data = self.tree("data", 1, "line one\nline two\n")
+        self.assertEqual(self.publish(self.tree("corpus", 1), data).returncode, 0)
+        fresh = self.t / "runner"
+        git("init", "-q", str(fresh))
+        r = self.sh("ci-restore.sh", *[(self.t / "w" / d).as_posix() for d in ("state", "corpus", "data")], cwd=fresh)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        for d in ("state", "data"):
+            self.assertEqual((self.t / "w" / d / "repos.json").read_bytes(), b"line one\nline two\n")
+
     def test_restore_refuses_to_start_from_nothing(self):
         fresh = self.t / "runner"
         git("init", "-q", str(fresh))

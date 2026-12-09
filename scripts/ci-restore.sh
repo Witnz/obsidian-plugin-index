@@ -22,9 +22,11 @@ for b in data corpus; do
 done
 
 mkdir -p "$state" "$corpus" "$data"
-git archive refs/pub/data   | tar -x --no-same-owner -C "$state"
-git archive refs/pub/data   | tar -x --no-same-owner -C "$data"
-git archive refs/pub/corpus | tar -x --no-same-owner -C "$corpus"
+# Exact bytes, whatever the machine's git config says (core.autocrlf would add CRs on export and break every hash).
+export_tree() { git -c core.autocrlf=false -c core.eol=lf -c core.safecrlf=false -c core.attributesFile=/dev/null archive "$1" | tar -x --no-same-owner -C "$2"; }
+export_tree refs/pub/data   "$state"
+export_tree refs/pub/data   "$data"
+export_tree refs/pub/corpus "$corpus"
 
 base_data="$(git rev-parse refs/pub/data)"; base_corpus="$(git rev-parse refs/pub/corpus)"
 echo "restored: data ${base_data:0:9}, corpus ${base_corpus:0:9}"

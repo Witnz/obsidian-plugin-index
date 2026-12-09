@@ -17,9 +17,14 @@ py="$(command -v python3 || command -v python)"
 # Authenticate through the environment, not through argv or the URL: nothing secret shows up in a process list.
 auth="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
 echo "::add-mask::${auth}"
-export GIT_CONFIG_COUNT=1
+export GIT_CONFIG_COUNT=5
 export GIT_CONFIG_KEY_0="http.https://github.com/.extraheader"
 export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic ${auth}"
+# Store the bytes exactly as built, whatever the machine's git config says (autocrlf/eol/attributes must not touch them).
+export GIT_CONFIG_KEY_1="core.autocrlf";  export GIT_CONFIG_VALUE_1="false"
+export GIT_CONFIG_KEY_2="core.safecrlf";  export GIT_CONFIG_VALUE_2="false"
+export GIT_CONFIG_KEY_3="core.eol";       export GIT_CONFIG_VALUE_3="lf"
+export GIT_CONFIG_KEY_4="core.attributesFile"; export GIT_CONFIG_VALUE_4="/dev/null"
 
 # Fetch the current heads first, so git knows which objects the remote already has and uploads only what changed.
 git fetch --quiet --depth 1 "$url" "+refs/heads/data:refs/pub/data" "+refs/heads/corpus:refs/pub/corpus" || true
