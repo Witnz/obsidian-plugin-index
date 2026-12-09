@@ -156,7 +156,7 @@ class QueueState(unittest.TestCase):
     def setUp(self):
         sys.path.insert(0, CI)
         import refresh
-        self.f = lambda ci, ids, bad, queued: refresh.next_ci_state(ci, ids, bad, queued, "T", max_attempts=3)
+        self.f = lambda ci, ids, bad, queued, **k: refresh.next_ci_state(ci, ids, bad, queued, "T", max_attempts=3, **k)
 
     def test_failures_requeue_then_park_after_max_attempts(self):
         ci = {}
@@ -168,6 +168,15 @@ class QueueState(unittest.TestCase):
         self.assertEqual(ci["parked"], ["a"])
         self.assertEqual(ci["pending"], ["q"])                               # parked: no longer retried every day
         self.assertEqual(ci["last_published_at"], "T")
+
+    def test_gateway_outage_requeues_without_counting_or_parking(self):
+        ci = {}
+        for _ in range(10):                                                   # ten days of an exhausted quota
+            ci = self.f(ci, ["a"], ["a"], ["q"], no_penalty={"a"})            # a: only its card is missing
+        self.assertEqual((ci["attempts"], ci["parked"]), ({}, []))
+        self.assertIn("a", ci["pending"])                                     # still queued, never parked
+        ci = self.f({}, ["a"], ["a"], [], no_penalty=set())                   # same failure without an outage does count
+        self.assertEqual(ci["attempts"], {"a": 1})
 
     def test_success_resets_the_counter(self):
         ci = self.f({"attempts": {"a": 2}}, ["a"], [], [])

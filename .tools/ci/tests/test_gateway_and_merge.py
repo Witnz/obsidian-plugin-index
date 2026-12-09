@@ -162,6 +162,32 @@ class RunGateway(unittest.TestCase):
         out, usage, outcome, rc = self.P.run_gateway(self.batch(3), "x", "")
         self.assertEqual((out, rc), ([], 1))
 
+    def test_three_failed_calls_in_a_row_stop_further_gateway_calls(self):
+        P = self.P
+        P.GATEWAY_DOWN.clear(); P._down.update(fails=0, last="")
+        n = []
+
+        def exhausted(*a, **k):
+            n.append(1)
+            raise G.Degraded("model chain exhausted")
+        G.complete = exhausted
+        for _ in range(P.DOWN_AFTER):
+            P.run_gateway(self.batch(2), "x", "")
+        self.assertTrue(P.GATEWAY_DOWN.is_set())
+        G.complete = lambda *a, **k: self.fail("must not call an exhausted gateway again")
+        out, _, outcome, rc = P.run_gateway(self.batch(2), "x", "")
+        self.assertEqual((out, rc, len(n)), ([], 1, P.DOWN_AFTER))
+        self.assertIn("out of capacity", outcome)
+        P.GATEWAY_DOWN.clear(); P._down.update(fails=0, last="")
+
+    def test_a_success_resets_the_failure_count(self):
+        P = self.P
+        P.GATEWAY_DOWN.clear(); P._down.update(fails=0, last="")
+        for ok in (False, False, True, False, False):
+            P._gateway_result(ok, "e")
+        self.assertFalse(P.GATEWAY_DOWN.is_set())
+        P._down.update(fails=0, last="")
+
     def test_auth_failure_aborts_the_run_and_stops_other_workers(self):
         def deny(*a, **k):
             raise G.AuthError("HTTP 403")

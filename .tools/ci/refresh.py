@@ -105,22 +105,25 @@ def incomplete(ids, cards=True):
     return bad
 
 
-def next_ci_state(ci, ids, bad, queued, now, max_attempts=None):
+def next_ci_state(ci, ids, bad, queued, now, max_attempts=None, no_penalty=()):
     """Queue bookkeeping after a run (pure). `ids` = this batch, `bad` = the part of it that could not be completed,
     `queued` = the plan's leftovers. A plugin incomplete `max_attempts` runs in a row is parked (not retried every day,
-    shown in the run summary) until upstream changes it again or a manual dispatch names it."""
+    shown in the run summary) until upstream changes it again or a manual dispatch names it.
+    `no_penalty` = incomplete through no fault of the plugin (the gateway ran out of capacity): re-queued, attempt not counted."""
     max_attempts = max_attempts or MAX_ATTEMPTS
-    attempts, queued, bad = dict(ci.get("attempts") or {}), set(queued), set(bad)
+    attempts, queued, bad, no_penalty = dict(ci.get("attempts") or {}), set(queued), set(bad), set(no_penalty)
     old_parked = set(ci.get("parked") or [])
     reopened = old_parked & (set(ids) | queued)               # selected again by a new change or a dispatch: fresh start
     for i in reopened:
         attempts.pop(i, None)
     for i in ids:                                             # consecutive failures only
+        if i in bad and i in no_penalty:
+            continue                                          # keep the count as it was
         if i in bad:
             attempts[i] = attempts.get(i, 0) + 1
         else:
             attempts.pop(i, None)
-    parked = (old_parked - reopened) | {i for i in bad if attempts[i] >= max_attempts}
+    parked = (old_parked - reopened) | {i for i in bad - no_penalty if attempts[i] >= max_attempts}
     return {**ci, "last_published_at": now, "pending": sorted((queued | bad) - parked),
             "attempts": attempts, "parked": sorted(parked)}
 
@@ -187,9 +190,13 @@ def main():
     for name, cmd, warn, skip, allow in stages:
         if not skip:
             run(name, cmd, a.dry_run, warn, allow)
-    # an auth failure exits non-zero and fails the run; a gateway outage only leaves cards missing (re-queued below)
+    # an auth failure exits non-zero and fails the run; a gateway outage / used-up quota only leaves cards missing (re-queued below)
+    status_file = jpath("profiles/gateway_status.json")
+    if not a.dry_run and os.path.exists(status_file):
+        os.remove(status_file)                                # never act on a previous run's verdict
     for name, cmd, allow in ([] if a.no_ai else cards):
         run(name, cmd, a.dry_run, allow=allow)
+    outage = bool((load_json(status_file, {}) or {}).get("unavailable")) and not a.dry_run
     build = a.corpus_dir and py("ci/build_dataset.py", "--corpus-dir", a.corpus_dir, "--data-dir", a.data_dir,
                                 "--delta-dir", chunks_dir, "--ids", csv)
     if a.dry_run and build:
@@ -201,13 +208,20 @@ def main():
     if not a.no_ai and lines(jpath("profiles/merged.jsonl")) < 0.98 * merged_before:
         guard(f"merged cards shrank from {merged_before} to {lines(jpath('profiles/merged.jsonl'))}: card state was not restored; not publishing")
     bad = incomplete(ids, cards=not a.no_ai)
+    # content problems count against a plugin; a card missing only because the gateway was out of capacity does not
+    card_only = set(bad) - set(incomplete(ids, cards=False)) if outage else set()
     state = load_json(jpath("state.json"), {})
-    state["ci"] = next_ci_state(state.get("ci") or {}, ids, bad, plan["pending"], time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()))
+    state["ci"] = next_ci_state(state.get("ci") or {}, ids, bad, plan["pending"], time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+                                no_penalty=card_only)
     parked_all = state["ci"]["parked"]
     save_json(jpath("state.json"), state)
     save_json(os.path.join(a.delta_dir, "result.json"), {
         "ids": ids, "incomplete": bad, "parked": parked_all, "pending": state["ci"]["pending"], "removed": plan.get("removed", []),
-        "counts": plan.get("counts", {}), "reason": plan["reason"], "mode": plan.get("mode")})
+        "counts": plan.get("counts", {}), "reason": plan["reason"], "mode": plan.get("mode"),
+        "gateway_unavailable": outage, "cards_deferred": len(card_only)})
+    if outage:                                                # shows as an annotation on the run page; the run itself stays green
+        print(f"::warning title=Model gateway unavailable::{len(card_only)} plugin(s) published without a card; "
+              f"they are re-queued and not penalized")
     if build:                                                 # state.json (just updated) is part of the data tree
         run("assemble dataset (corpus + data trees)", build, False)
     print(f"\nrefresh done: {len(ids)} plugins processed, {len(bad)} incomplete (re-queued), "

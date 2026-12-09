@@ -34,6 +34,9 @@ def render(res, plan):
             f"| incomplete, re-queued | {len(res.get('incomplete') or [])} |",
             f"| still queued | {len(res.get('pending') or [])} |",
             f"| parked after repeated failures | {len(res.get('parked') or [])} |", ""]
+    if res.get("gateway_unavailable"):
+        out += [f"> **Model gateway unavailable** (quota used up or outage): {res.get('cards_deferred', 0)} plugin(s) were published "
+                "without a card. They are re-queued and this does not count against them.", ""]
     for key, title in (("incomplete", "Incomplete this run"), ("parked", "Parked (needs a look)")):
         if res.get(key):
             out += [f"**{title}:** {cell(res[key])}", ""]

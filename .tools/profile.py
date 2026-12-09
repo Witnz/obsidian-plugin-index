@@ -108,6 +108,22 @@ def run_vibe(batch, model, work):
 
 
 GATEWAY_FATAL = threading.Event()      # set on an auth failure so the other workers stop instead of hammering the edge
+GATEWAY_DOWN = threading.Event()       # set after DOWN_AFTER failed calls in a row (quota used up, outage): stop asking, leave cards pending
+DOWN_AFTER = 3
+_down = {"fails": 0, "last": ""}
+_down_lock = threading.Lock()
+
+
+def _gateway_result(ok, err=""):
+    """Circuit breaker bookkeeping: N consecutive failed gateway calls = the gateway is out of capacity for this run."""
+    with _down_lock:
+        if ok:
+            _down["fails"] = 0
+            return
+        _down["fails"] += 1
+        _down["last"] = err
+        if _down["fails"] >= DOWN_AFTER:
+            GATEWAY_DOWN.set()
 
 
 def run_gateway(batch, model, work):
@@ -118,6 +134,8 @@ def run_gateway(batch, model, work):
     import gateway_client as G
     if GATEWAY_FATAL.is_set():
         return [], {}, "aborted: gateway auth failed earlier in this run", 1
+    if GATEWAY_DOWN.is_set():
+        return [], {}, "aborted: gateway out of capacity earlier in this run", 1
     prompt = SCHEMA + "\n\nPlugins (JSON):\n" + json.dumps(batch, ensure_ascii=False) + "\n\nReturn the JSON array now."
     try:
         r = G.complete([{"role": "system", "content": SYSTEM}, {"role": "user", "content": prompt}])
@@ -126,7 +144,9 @@ def run_gateway(batch, model, work):
         sys.exit(f"gateway auth failed: {e}")
     except G.GatewayError as e:
         print(f"  gateway: {e}"[:300])
+        _gateway_result(False, str(e)[:200])
         return [], {}, f"gateway: {e}"[:200], 1
+    _gateway_result(True)
     out = r["result"]
     a, b = out.find("["), out.rfind("]")
     try:
@@ -196,7 +216,7 @@ def main():
                 except Exception as e:  # bad JSON etc.
                     cards, usage, outcome, rc = [], {}, f"exception {e!r}"[:200], -1
             by = {c.get("id"): c for c in cards if isinstance(c, dict)}
-            if by or attempt == 2:
+            if by or attempt == 2 or GATEWAY_DOWN.is_set():     # no point retrying (and sleeping) against an exhausted gateway
                 break
             time.sleep(20 * (attempt + 1))
         miss = [b["id"] for b in batch if b["id"] not in by]
@@ -221,6 +241,12 @@ def main():
         list(ex.map(work_batch, batches))
     if tot.get("skipped"):
         print(f"time budget reached: {tot['skipped']} plugins left without a card for the next run")
+    if gw:
+        down = GATEWAY_DOWN.is_set()
+        save_json(os.path.join(PROFILES, "gateway_status.json"),
+                  {"unavailable": down, "reason": _down["last"] if down else "", "at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())})
+        if down:
+            print(f"gateway unavailable (quota or outage): {_down['last']}. The cards stay pending and are retried next run; this does not count against the plugins.")
     print(f"done: {tot['cards']} cards, input {tot['in']} tokens, output {tot['out']} tokens")
 
 
