@@ -1,0 +1,7 @@
+# Fresh-install overlay: also runs the provenance migration when the data directory is empty (docker-entrypoint-initdb.d, after 10-schema.sql).
+# Not used on the deployed instance (its volume is already initialised; migrations are applied by hand, see README.md).
+#   docker compose -f compose.yaml -f compose.fresh-install.yaml up -d db
+services:
+  db:
+    volumes:
+      - ./migrations/0002_provenance.up.sql:/docker-entrypoint-initdb.d/20-provenance.sql:ro

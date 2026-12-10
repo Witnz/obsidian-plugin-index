@@ -3,7 +3,7 @@
 READMEs come from the cache written by validate_repos.py (no extra network). Docs use a sparse
 shallow clone, the wiki a shallow clone of <repo>.wiki.git; both authenticate with `gh auth token`.
 """
-import argparse, shutil, stat, subprocess
+import argparse, re, shutil, stat, subprocess
 from concurrent.futures import ThreadPoolExecutor
 from common import *
 
@@ -64,6 +64,20 @@ def copy_text_tree(src, dst, root=None):
     return n
 
 
+COMMITS = {}      # (plugin id, "docs") -> commit sha that was fetched; recorded as state.fetched[id]["docs_commit"] (provenance)
+
+
+def head_sha(repo_dir):
+    """Commit sha of the fetched clone, or None (never fails the fetch)."""
+    try:
+        out = git(["rev-parse", "HEAD"], cwd=repo_dir)
+        out = out if isinstance(out, str) else getattr(out, "stdout", "") or ""
+        s = out.strip()
+        return s if re.fullmatch(r"[0-9a-f]{40}", s) else None
+    except Exception:
+        return None
+
+
 def fetch_docs(e):
     tmp = os.path.join(TMP, safe_name(e["id"]) + "-docs")
     rmtree(tmp)
@@ -71,6 +85,7 @@ def fetch_docs(e):
         git(["clone", "--depth", "1", "--filter=blob:none", "--sparse", e["url"] + ".git", tmp])
         git(["sparse-checkout", "set", e["docsDir"]], cwd=tmp)
         n = copy_text_tree(os.path.join(tmp, e["docsDir"]), os.path.join(plugin_dir(e["id"]), "docs"), root=tmp)
+        COMMITS[(e["id"], "docs")] = head_sha(tmp)
         return e["id"], "docs", n, None
     except Exception as ex:
         return e["id"], "docs", 0, str(ex)
@@ -132,8 +147,12 @@ def main():
                 errs += 1
                 print(f"  FAIL {pid} {kind}: {err}")
                 done[pid].pop(kind, None)         # not current any more: a restored marker must not hide the failure
+                if kind == "docs":
+                    done[pid].pop("docs_commit", None)
             else:
                 done[pid][kind] = repos[pid]["pushedAt"] if kind == "docs" else repos[pid].get("wikiSha")
+                if kind == "docs" and COMMITS.get((pid, "docs")):
+                    done[pid]["docs_commit"] = COMMITS[(pid, "docs")]
             if i % 50 == 0 or i == len(jobs):
                 print(f"  {i}/{len(jobs)}", flush=True)
                 save_json(jpath("state.json"), state)

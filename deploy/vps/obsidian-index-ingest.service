@@ -1,0 +1,11 @@
+[Unit]
+Description=Pull the Obsidian plugin dataset into Postgres
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/obsidian-index
+ExecStart=/usr/bin/docker compose run --rm ingest
+TimeoutStartSec=2h
+Nice=10

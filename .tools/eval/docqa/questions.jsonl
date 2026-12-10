@@ -1,0 +1,16 @@
+{"qid": "E-tasknotes", "type": "enumerate_all", "plugin": "tasknotes", "question": "What are all the configuration options for TaskNotes?", "gold": "labels"}
+{"qid": "E-full-calendar-remastered", "type": "enumerate_all", "plugin": "full-calendar-remastered", "question": "What are all the configuration options for Full Calendar Remastered?", "gold": "labels"}
+{"qid": "E-zotlit", "type": "enumerate_all", "plugin": "zotlit", "question": "What are all the configuration options for ZotLit?", "gold": "labels"}
+{"qid": "E-gemini-scribe", "type": "enumerate_all", "plugin": "gemini-scribe", "question": "What are all the configuration options for Gemini Scribe?", "gold": "labels"}
+{"qid": "E-journals", "type": "enumerate_all", "plugin": "journals", "question": "What are all the configuration options for Journals?", "gold": "labels"}
+{"qid": "E-dynamic-views", "type": "enumerate_all", "plugin": "dynamic-views", "question": "What are all the configuration options for Dynamic Views?", "gold": "labels"}
+{"qid": "E-quickadd", "type": "enumerate_all", "plugin": "quickadd", "question": "What are all the configuration options for QuickAdd?", "gold": "labels"}
+{"qid": "E-obsidian-banners", "type": "enumerate_all", "plugin": "obsidian-banners", "question": "What are all the configuration options for Banners?", "gold": "labels"}
+{"qid": "E-obsidian-languagetool-plugin", "type": "enumerate_all", "plugin": "obsidian-languagetool-plugin", "question": "What are all the configuration options for LanguageTool Integration?", "gold": "labels"}
+{"qid": "E-tasknotes-appearance", "type": "enumerate_scope", "plugin": "tasknotes", "question": "What settings are on the TaskNotes Appearance and interaction settings page?", "gold": "file:docs/settings/appearance.md"}
+{"qid": "E-tasknotes-properties", "type": "enumerate_scope", "plugin": "tasknotes", "question": "What are all the task property settings in TaskNotes?", "gold": "file:docs/settings/task-properties.md"}
+{"qid": "M-tasknotes-fake", "type": "undocumented_option", "plugin": "tasknotes", "question": "What does the quantum flux capacitor setting do in TaskNotes?", "gold": "none"}
+{"qid": "M-mermaid-helper", "type": "no_settings_docs", "plugin": "mermaid-helper", "question": "What are all the configuration options for Mermaid.js Helper (OMH)?", "gold": "none"}
+{"qid": "M-rich-text-editor", "type": "no_settings_docs", "plugin": "rich-text-editor", "question": "What are all the configuration options for Rich Text Editor?", "gold": "none"}
+{"qid": "M-caret", "type": "no_settings_docs", "plugin": "caret", "question": "What are all the configuration options for Caret?", "gold": "none"}
+{"qid": "M-paste-image-rename-convert", "type": "no_settings_docs", "plugin": "paste-image-rename-convert", "question": "What are all the configuration options for Paste Image Rename and Convert?", "gold": "none"}

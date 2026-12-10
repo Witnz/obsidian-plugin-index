@@ -1,0 +1,64 @@
+# obsidian-index on the VPS: Postgres 17 + pgvector. Lives in /opt/obsidian-index next to the other compose projects.
+# No host port: only containers on this project's network (the query service, the ingest job) can reach it.
+name: obsidian-index
+
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    restart: unless-stopped
+    env_file: ${OBSIDIAN_ENV_FILE:?set in .env}   # POSTGRES_PASSWORD (root-only file, never in this repo)
+    environment:
+      POSTGRES_DB: plugins
+      POSTGRES_USER: plugins_admin
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./schema.sql:/docker-entrypoint-initdb.d/10-schema.sql:ro
+    command:
+      - postgres
+      - -c
+      - shared_buffers=1GB
+      - -c
+      - effective_cache_size=4GB
+      - -c
+      - maintenance_work_mem=1GB          # HNSW build
+      - -c
+      - max_parallel_maintenance_workers=2
+      - -c
+      - listen_addresses=*
+    mem_limit: 3g
+    cpus: 2
+    pids_limit: 200
+    cap_drop: [ALL]
+    cap_add: [CHOWN, SETUID, SETGID, DAC_OVERRIDE, FOWNER]
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U plugins_admin -d plugins"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+
+  ingest:                                       # run on demand / by the systemd timer: docker compose run --rm ingest
+    profiles: [ingest]
+    build: { context: ./ingest, network: host }   # build-time only: the default build network cannot resolve DNS on this host
+    image: obsidian-index-ingest:local
+    env_file: ${OBSIDIAN_ENV_FILE:?set in .env}
+    environment:
+      REPO_URL: ${REPO_URL:?set in .env}          # public repository holding the data and corpus branches
+    depends_on: { db: { condition: service_healthy } }
+    volumes:
+      - work:/work
+      - ./inventory:/inventory:ro
+    read_only: true
+    tmpfs: [/tmp]
+    mem_limit: 1g
+    cpus: 1
+    pids_limit: 100
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+volumes:
+  pgdata:
+  work:

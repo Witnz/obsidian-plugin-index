@@ -40,3 +40,6 @@ __pycache__/
 # private helper that names personal vault entries: never commit, under any conditions
 set-secrets.ps1
 **/set-secrets.ps1
+
+# Evaluation outputs: contain third-party text and private review samples; the written reports live in System/
+/data/eval/
