@@ -206,7 +206,11 @@ def make_handler(cfg):
         timeout = 15
 
         def log_message(self, fmt, *a):                 # path only, never the query string or headers
-            sys.stderr.write("%s %s %s\n" % (self.command, urlsplit(self.path).path[:120], getattr(self, "_status", "-")))
+            sys.stderr.write("%s %s %s\n" % (getattr(self, "command", None) or "-", urlsplit(getattr(self, "path", "") or "").path[:120], getattr(self, "_status", "-")))
+
+        def send_error(self, code, message=None, explain=None):    # parse-level errors (501, 414, 431 ...): same JSON shape, never cacheable
+            self.close_connection = True
+            self._send(code, {"error": {400: "bad_request", 414: "uri_too_long", 431: "headers_too_large", 501: "not_implemented"}.get(code, "error")})
 
         def _send(self, status, obj, extra=None):
             body = json.dumps(obj, ensure_ascii=False, default=str).encode()
@@ -243,7 +247,10 @@ def make_handler(cfg):
             fn = ROUTES.get(name)
             if not fn:
                 raise HttpError(404, "not_found")
-            qs = parse_qs(u.query, keep_blank_values=False, max_num_fields=20)
+            try:
+                qs = parse_qs(u.query, keep_blank_values=False, max_num_fields=20)
+            except ValueError:
+                raise HttpError(400, "too_many_parameters")
             if not cfg.slots.acquire(blocking=False):
                 raise HttpError(503, "busy")
             try:
@@ -271,10 +278,15 @@ def make_handler(cfg):
     return H
 
 
+class Server(ThreadingHTTPServer):
+    daemon_threads = True
+
+    def handle_error(self, request, client_address):          # no tracebacks in the log: type only
+        sys.stderr.write("connection error: %s\n" % type(sys.exc_info()[1]).__name__)
+
+
 def make_server(cfg, bind="127.0.0.1", port=8787):
-    srv = ThreadingHTTPServer((bind, port), make_handler(cfg))
-    srv.daemon_threads = True
-    return srv
+    return Server((bind, port), make_handler(cfg))
 
 
 def main():

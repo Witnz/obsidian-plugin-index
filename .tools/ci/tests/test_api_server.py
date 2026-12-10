@@ -113,6 +113,25 @@ class Limits(Base):
         s, b, _ = call(self.srv, server.BASE + "/status", headers={"Content-Length": "2"}, body=b"{}")
         self.assertEqual((s, b["error"]), (400, "body_not_allowed"))
 
+    def test_too_many_parameters_is_400(self):
+        s, b, _ = call(self.srv, server.BASE + "/status?" + "&".join("p%d=1" % i for i in range(30)))
+        self.assertEqual((s, b["error"]), (400, "too_many_parameters"))
+
+    def test_unknown_method_is_json_no_store(self):
+        for m in ("TRACE", "BREW"):
+            s, b, h = call(self.srv, server.BASE + "/status", method=m)
+            self.assertIn(s, (405, 501), m)
+            self.assertEqual(h["cache-control"], "no-store")
+
+    def test_parse_level_errors_are_json_no_store(self):
+        import socket
+        c = socket.create_connection(("127.0.0.1", self.srv.server_address[1]), timeout=5)
+        c.sendall(b"GET /x HTTP/9.9\r\n\r\n")
+        d = c.recv(2000).decode("latin1").lower()
+        c.close()
+        self.assertIn("cache-control: no-store", d)
+        self.assertIn("application/json", d)
+
     def test_long_url(self):
         self.assertEqual(call(self.srv, server.BASE + "/status?q=" + "a" * 5000)[0], 414)
 

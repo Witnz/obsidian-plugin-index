@@ -24,12 +24,25 @@
 5. **Database**: login `plugins_api` (member of `plugins_reader`, SELECT only) plus `default_transaction_read_only`, `statement_timeout`, `lock_timeout`. A forced read-write transaction was verified to fail with `InsufficientPrivilege`.
 6. **Container**: read-only root, all capabilities dropped, no-new-privileges, 256 MB / 0.5 CPU / 64 pids, non-root user, own env file (never the admin one).
 
-## Verified (2026-12-10)
-- 23 offline tests (`.tools/ci/tests/test_api_server.py`): token handling, rotation, fail-closed config, method/body/URL limits, parameter validation, error hygiene, no write SQL in source.
-- 34 live checks against the production schema in a throwaway container (no published port, `SET ROLE plugins_api`): write/DDL/privileged statements all blocked, all routes, paging identical to `docapi.retrieve_all`, bad input rejected, SQL-looking input harmless, worst-case page 0.04 s, discovery 0.5 s warm.
+## Verified
+- 26 offline tests (`.tools/ci/tests/test_api_server.py`), also run inside the built image (read-only rootfs, no network, caps dropped).
+- Local deployment validation (2026-12-11), 117 live checks, API started through `compose.api.yaml` on the host with loopback-only publish, a temporary role `plugins_api_test` (same grants as `plugins_api`, connection limit 5) and temporary credentials, all removed afterwards:
+  - healthcheck: healthy, exits 0 from inside, fails when the service is unreachable, needs no database;
+  - bearer auth: 8 malformed or wrong forms rejected, unknown paths need auth first;
+  - methods: POST/PUT/DELETE/PATCH/OPTIONS/HEAD give 405, unknown verbs 501, all JSON with `no-store`;
+  - bounds: URL > 4096, > 20 parameters, q > 500, repeated/negative/non-numeric/null-byte parameters, bad cursor/scope, request bodies (including chunked), oversized request line and header floods rejected; page size and `k` clamped; a stalled client is dropped after 15 s;
+  - real database login with the dedicated credential, SELECT only on every table and view, no role attributes, wrong password and the admin login rejected, connection limit and statement timeout enforced, write/DDL/file/program statements blocked in the server's read-only session and, by privileges, even in a forced read-write transaction;
+  - container: read-only rootfs, uid 10002, no capabilities, no-new-privileges, seccomp, 256 MB / 0.5 CPU / 64 pids, no mounts, only the project network, metadata service unreachable, listens on 127.0.0.1 only, not reachable on other host addresses;
+  - logs contain no token, digest, password or header names, including when secrets are put in the query string; error responses never include exception text;
+  - every response, including errors and `/healthz`, is `Cache-Control: no-store`.
+- Findings fixed during validation: more than 20 query parameters returned 500 (now 400); parse-level errors (unknown verbs, bad versions) were uncached-unsafe HTML (now JSON `no-store`); unreadable requests crashed the access log; stalled clients printed tracebacks (now type only).
+
+## Known limits
+- Any PostgreSQL role can change its own password, and `default_transaction_read_only` can be overridden by the session. A caller who could run arbitrary SQL as `plugins_api` could therefore lock the API out (not read more, not write). The service has no path to arbitrary SQL (parameterised queries only); recovery is `ALTER ROLE ... PASSWORD` by the admin. Temporary tables are also possible in such a session.
+- The API's environment (password, token digest) is visible to anyone who can run `docker inspect`; `docker compose config` prints it too. Both are root-only on this host.
 
 ## Deployment checklist (each step needs the owner's approval)
-1. Create the `plugins_api` password (`ALTER ROLE plugins_api PASSWORD ...`), store it in a new root-only env file with `API_TOKEN_SHA256` (digest of a fresh origin bearer). Keep both secrets in the password manager.
+1. Create the `plugins_api` password and a connection limit (`ALTER ROLE plugins_api CONNECTION LIMIT 8 PASSWORD ...`, sent on stdin, never on a command line), store it in a new root-only env file with `API_TOKEN_SHA256` (digest of a fresh origin bearer). Keep both secrets in the password manager.
 2. Add `API_ENV_FILE` to `/opt/obsidian-index/.env`, copy `compose.api.yaml` and `api/`, `docker compose -f compose.yaml -f compose.api.yaml --profile api up -d --build api`.
 3. Tunnel: add an ingress rule for a dedicated origin hostname (Access-protected) to `http://127.0.0.1:8787`, or let the Worker reach it through the existing tunnel of this host.
 4. Worker: add the route and a proxy handler (GET only, strip client auth, add the origin bearer, pass through `status` and body, never cache), a `[[routes]]` entry in `wrangler.toml`, and the Access policy scope.
