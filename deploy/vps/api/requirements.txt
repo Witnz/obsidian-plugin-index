@@ -1,0 +1,6 @@
+# Exact versions with hashes (installed with --require-hashes --no-deps). The host is linux/arm64 and Python 3.13, so the binary
+# wheel hash is for manylinux aarch64; for another platform regenerate with `pip download` + `pip hash`.
+psycopg==3.2.13 \
+    --hash=sha256:a481374514f2da627157f767a9336705ebefe93ea7a0522a6cbacba165da179a
+psycopg-binary==3.2.13 \
+    --hash=sha256:13e2f8894d410678529ff9f1211f96c5a93ff142f992b302682b42d924428b61

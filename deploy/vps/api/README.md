@@ -1,4 +1,6 @@
-# Documentation / search API (read-only) — prepared, not deployed
+# Documentation / search API (read-only)
+
+**State (2026-12-11):** running on the host through `compose.api.yaml`, published on `127.0.0.1:8787` only, logging in as `plugins_api` (connection limit 8). No gateway route, Access policy or Worker handler exists, so nothing outside the host can reach it. Secrets: `<secrets-dir>/obsidian-index-api.env` (DB password and the bearer's SHA-256) and `<secrets-dir>/obsidian-index-api.token` (the bearer), both root-only 0600; `API_ENV_FILE` in the project `.env` points at the first. The image is pinned (base by digest, `psycopg` 3.2.13 with hashes in `requirements.txt`).
 
 `server.py` wraps the functions in `docapi.py` in a small HTTP service (standard library + psycopg). Nothing here is applied on the host: `compose.api.yaml` is an overlay behind the `api` profile.
 
@@ -41,7 +43,10 @@
 - Any PostgreSQL role can change its own password, and `default_transaction_read_only` can be overridden by the session. A caller who could run arbitrary SQL as `plugins_api` could therefore lock the API out (not read more, not write). The service has no path to arbitrary SQL (parameterised queries only); recovery is `ALTER ROLE ... PASSWORD` by the admin. Temporary tables are also possible in such a session.
 - The API's environment (password, token digest) is visible to anyone who can run `docker inspect`; `docker compose config` prints it too. Both are root-only on this host.
 
+- Production run (2026-12-11), 116 checks with the real `plugins_api` login and the pinned image: all pass (`verify_local.py` with `TOKEN_FILE`, `ENV_FILE`, `DB_ROLE`, `CONN_LIMIT`).
+
 ## Deployment checklist (each step needs the owner's approval)
+Steps 1-2 are done on the host (credentials, container). Remaining:
 1. Create the `plugins_api` password and a connection limit (`ALTER ROLE plugins_api CONNECTION LIMIT 8 PASSWORD ...`, sent on stdin, never on a command line), store it in a new root-only env file with `API_TOKEN_SHA256` (digest of a fresh origin bearer). Keep both secrets in the password manager.
 2. Add `API_ENV_FILE` to `/opt/obsidian-index/.env`, copy `compose.api.yaml` and `api/`, `docker compose -f compose.yaml -f compose.api.yaml --profile api up -d --build api`.
 3. Tunnel: add an ingress rule for a dedicated origin hostname (Access-protected) to `http://127.0.0.1:8787`, or let the Worker reach it through the existing tunnel of this host.

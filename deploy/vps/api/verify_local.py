@@ -1,10 +1,11 @@
 """Local deployment validation of the API container (run on the Docker host with root, against the running `api` service).
-Needs: .api-test.token (plaintext test bearer) and .api-test.env (API_TOKEN_SHA256, API_DB_PASSWORD) in the project directory,
-a temporary login role created for the test (same grants as plugins_api), the service started through compose.api.yaml with
-API_DB_USER pointing at that role. Prints PASS/FAIL per check, never secrets. Remove the role, files and container afterwards."""
+Environment: TOKEN_FILE (plaintext bearer, root-only), ENV_FILE (the service's env file: API_TOKEN_SHA256, API_DB_PASSWORD),
+DB_ROLE (login the service uses, default plugins_api), CONN_LIMIT (that role's connection limit, default 8),
+ALLOW_SELF_ALTER=1 only for a throwaway role (the informational self-password probe is skipped otherwise).
+Prints PASS/FAIL per check, never secrets."""
 import http.client, json, os, re, socket, subprocess, sys, time
-TOKEN = open(os.path.join(os.environ.get("PROJECT_DIR", "/opt/obsidian-index"), ".api-test.token")).read().strip()
-ENV = dict(l.split("=", 1) for l in open(os.path.join(os.environ.get("PROJECT_DIR", "/opt/obsidian-index"), ".api-test.env")).read().split("\n") if "=" in l)
+TOKEN = open(os.environ["TOKEN_FILE"]).read().strip()
+ENV = dict(l.split("=", 1) for l in open(os.environ["ENV_FILE"]).read().split("\n") if "=" in l)
 PW, DIGEST = ENV["API_DB_PASSWORD"], ENV["API_TOKEN_SHA256"]
 B = "/obsidian-plugins/v1"
 res = []
@@ -23,6 +24,7 @@ def req(method, path, token=TOKEN, headers=None, body=None, raw_headers=None):
 def sh(cmd, inp=None):
     return subprocess.run(cmd, input=inp, capture_output=True, text=True, timeout=120)
 CT = "obsidian-index-api-1"
+ROLE = os.environ.get("DB_ROLE", "plugins_api")
 # ---------- healthcheck
 st = sh(["docker", "inspect", "-f", "{{.State.Health.Status}} fails={{.State.Health.FailingStreak}} restarts={{.RestartCount}}", CT]).stdout.strip()
 chk("healthcheck status", st.startswith("healthy"), st)
@@ -144,7 +146,7 @@ for sql in ("insert into plugins(id,content_hash,seq) values ('zz','x',0)", "upd
         chk("blocked by privileges even in forced read-write txn: " + sql[:34], type(e).__name__ == "InsufficientPrivilege", type(e).__name__)
 c.close()
 c = conn(); before = c.execute("select count(*) from information_schema.table_privileges where grantee = 'PUBLIC'").fetchone()[0]
-c.execute("grant all on plugins to public"); c.execute("grant all on all tables in schema public to plugins_api_test")
+c.execute("grant all on plugins to public"); c.execute("grant all on all tables in schema public to current_user")
 after = c.execute("select count(*) from information_schema.table_privileges where grantee = 'PUBLIC'").fetchone()[0]
 chk("GRANT by the API role changes nothing", before == after, (before, after))
 c.execute("select count(*) from plugins"); chk("still SELECT-only after GRANT attempts", not c.execute("select has_table_privilege(current_user, 'plugins', 'INSERT') or has_table_privilege(current_user, 'plugins', 'UPDATE') or has_table_privilege(current_user, 'plugins', 'DELETE')").fetchone()[0])
@@ -155,26 +157,25 @@ except Exception as e: chk("wrong password rejected", True, type(e).__name__)
 try:
     conn(user="plugins_admin", password=os.environ["API_DB_PASSWORD"]); chk("admin login with the API password rejected", False)
 except Exception as e: chk("admin login with the API password rejected", True, type(e).__name__)
+LIM = int(os.environ.get("CONN_LIMIT", "8"))
+conns = [conn() for _ in range(LIM)]
 try:
-    conn(user="plugins_api"); chk("plugins_api (no password) cannot log in over the network", False)
-except Exception as e: chk("plugins_api (no password) cannot log in over the network", True, type(e).__name__)
-conns = [conn() for _ in range(5)]
-try:
-    conn(); chk("connection limit enforced (5)", False)
-except Exception as e: chk("connection limit enforced (5)", "too many" in str(e).lower() or type(e).__name__ == "OperationalError", type(e).__name__)
+    conn(); chk("connection limit enforced (" + str(LIM) + ")", False)
+except Exception as e: chk("connection limit enforced (" + str(LIM) + ")", "too many" in str(e).lower() or type(e).__name__ == "OperationalError", type(e).__name__)
 [x.close() for x in conns]
 c = conn(options="-c statement_timeout=500")
 try:
     c.execute("select pg_sleep(3)"); chk("statement_timeout honoured", False)
 except Exception as e: chk("statement_timeout honoured", type(e).__name__ == "QueryCanceled", type(e).__name__)
-c = conn()
-from psycopg import sql as _s
-for label, q in (("self password change (set to its current value)", _s.SQL("alter role current_user password {}").format(_s.Literal(os.environ["API_DB_PASSWORD"]))), ("temp table", _s.SQL("create temp table zz(a int)"))):
-    try: c.execute(q); print("INFO allowed with a read-write session: " + label)
-    except Exception as e: print("INFO blocked: " + label, type(e).__name__)
-c.close()
+if os.environ.get("ALLOW_SELF_ALTER") == "1":
+    c = conn()
+    from psycopg import sql as _s
+    for label, q in (("self password change (set to its current value)", _s.SQL("alter role current_user password {}").format(_s.Literal(os.environ["API_DB_PASSWORD"]))), ("temp table", _s.SQL("create temp table zz(a int)"))):
+        try: c.execute(q); print("INFO allowed with a read-write session: " + label)
+        except Exception as e: print("INFO blocked: " + label, type(e).__name__)
+    c.close()
 '''
-r = sh(["docker", "exec", "-i", CT, "python", "-I", "-"], probe)
+r = sh(["docker", "exec", "-i", "-e", "CONN_LIMIT=" + os.environ.get("CONN_LIMIT", "8"), "-e", "ALLOW_SELF_ALTER=" + os.environ.get("ALLOW_SELF_ALTER", "0"), CT, "python", "-I", "-"], probe)
 print(r.stdout.strip()); 
 if r.returncode or r.stderr.strip(): print("probe stderr:", r.stderr.strip()[-600:])
 res += [l.startswith("PASS") for l in r.stdout.splitlines() if l.startswith(("PASS", "FAIL"))]
@@ -188,8 +189,8 @@ def poll():
         time.sleep(0.05)
 th = threading.Thread(target=poll); th.start()
 for _ in range(30): req("GET", B + "/enumerate?plugin=quickadd&scope=all&limit=500")
-th.join(); chk("server sessions seen in pg_stat_activity as the test role", any(x.startswith("plugins_api_test") for x in seen), seen[:1])
-chk("server never used another login", all(l.startswith("plugins_api_test") for x in seen for l in x.splitlines()), sorted(set(seen))[:3])
+th.join(); chk("server sessions seen in pg_stat_activity as the test role", any(x.startswith(ROLE) for x in seen), seen[:1])
+chk("server never used another login", all(l.startswith(ROLE) for x in seen for l in x.splitlines()), sorted(set(seen))[:3])
 # ---------- container security
 ins = json.loads(sh(["docker", "inspect", CT]).stdout)[0]; hc = ins["HostConfig"]; cfg = ins["Config"]
 chk("read-only rootfs", hc["ReadonlyRootfs"] is True)
