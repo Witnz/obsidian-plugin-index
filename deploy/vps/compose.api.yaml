@@ -1,0 +1,34 @@
+# Read-only documentation/search API. NOT started by default (profile `api`) and not applied on the host until the
+# deployment checklist in api/README.md is complete:  docker compose -f compose.yaml -f compose.api.yaml --profile api up -d api
+services:
+  api:
+    profiles: [api]
+    build: { context: ./api, network: host }
+    image: obsidian-index-api:local
+    restart: unless-stopped
+    # Its own env file (root-only): API_TOKEN_SHA256 (digests only), API_DB_PASSWORD (the plugins_api login). Never the admin env file.
+    env_file: ${API_ENV_FILE:?set in .env}
+    environment:
+      PGHOST: db
+      PGDATABASE: plugins
+      API_DB_USER: plugins_api
+      BIND: 0.0.0.0                             # inside the container; reachable only through the loopback publish below
+      PORT: "8787"
+    ports:
+      - "127.0.0.1:8787:8787"                   # loopback only: the host's cloudflared reaches it, nothing else does
+    depends_on: { db: { condition: service_healthy } }
+    read_only: true
+    tmpfs: [/tmp]
+    mem_limit: 256m
+    cpus: 0.5
+    pids_limit: 64
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test: ["CMD", "python", "-I", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8787/healthz', timeout=3).status == 200 else 1)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }

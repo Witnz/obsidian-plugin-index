@@ -85,4 +85,4 @@ Scanned all 11,225 inventory files (46,529 file records):
 3. Commit `deploy/` and `.tools/` changes (publish_check, gitleaks, actionlint first; no AI attribution).
 4. Authenticated query endpoint for the API (must stay Access-protected); `docapi.py` is not deployed in the production image.
 5. First real remote delta through the new ingest (the timer runs at 00:27 UTC); `docs_commit` stays NULL for existing plugins until their docs are re-fetched.
-6. Repo `compose.yaml` and production differ: production has the ingest `/inventory` mount only; the db initdb mount (`20-provenance.sql`) is applied on the next planned db recreate.
+6. Repo `compose.yaml` and the host are reconciled (rendered config identical for `db`; `ingest` differs only by the `REPO_URL` variable that replaced a hard-coded URL). The initdb mount for a fresh install is the overlay `compose.fresh-install.yaml`. The read-only API is prepared in `deploy/vps/api/` and `compose.api.yaml`, not deployed (checklist in `api/README.md`).

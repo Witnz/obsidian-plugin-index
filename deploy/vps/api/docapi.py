@@ -8,8 +8,6 @@ Functions take an open psycopg connection and return JSON-serialisable dicts. CL
 line) on stdin and prints one JSON response per line; connection settings come from the environment (PGHOST, PGDATABASE, PGUSER, POSTGRES_PASSWORD)."""
 import json, os, re, sys
 
-import psycopg
-
 PAGE = 200                     # default chunks per page; the caller can ask for fewer, never more than MAX_PAGE
 MAX_PAGE = 500
 SETTINGS_HEAD_RX = r"(setting|option|configur|preference)"
@@ -339,27 +337,32 @@ def ask(conn, plugin, question, cursor=None, limit=None, k=8):
                     else retrieve_all(conn, pid, scope, question))
         resp["terms_absent_from_docs"] = absent
         return resp
-    # lookup: plugin-scoped full-text top-k with neighbouring chunks; never reported as complete
+    resp.update(lookup(conn, pid, question, k, absent))
+    return resp
+
+
+def lookup(conn, pid, question, k=8, absent=None):
+    """Plugin-scoped full-text top-k over indexed chunks. Never reported as complete (verdict `partial` unless nothing matches)."""
+    absent = unseen_terms(conn, pid, question) if absent is None else absent
     st = plugin_status(conn, pid)
     q = " | ".join(dict.fromkeys(toks(question))) or "x"
-    rows = conn.execute(f"""SELECT d.plugin_id, d.ord, d.path, d.source, d.doc_class, d.file_ord, d.n, d.heading_path, d.heading_line,
+    rows = conn.execute("""SELECT d.plugin_id, d.ord, d.path, d.source, d.doc_class, d.file_ord, d.n, d.heading_path, d.heading_line,
                                   d.line_start, d.line_end, d.lines_verified, d.text
                            FROM doc_chunks d JOIN chunks c ON c.plugin_id = d.plugin_id AND c.ord = d.ord
                            WHERE d.plugin_id = %s AND c.tsv @@ to_tsquery('english', %s)
-                           ORDER BY ts_rank_cd(c.tsv, to_tsquery('english', %s)) DESC LIMIT %s""", (pid, q, q, k)).fetchall()
+                           ORDER BY ts_rank_cd(c.tsv, to_tsquery('english', %s)) DESC, d.file_ord, d.n LIMIT %s""",
+                        (pid, q, q, max(1, min(int(k), 50)))).fetchall()
     items = [{"ord": r[1], "text": r[12], "citation": cite(st, _chunk_row(r)), "doc_class": r[4]} for r in map(tuple, rows)]
-    resp.update({"items": items, "next_cursor": None, "terms_absent_from_docs": absent})
     comp = _verdicts(conn, st, pid, selection=("topk",), complete_selection=False, paged=False, files=sorted({i["citation"]["path"] for i in items}),
                      returned=len(items), question=question)
     dist = distinctive_terms(conn, pid, question)
     dabsent = [t for t in dist if t in absent]
     if not items or (dist and len(dabsent) / len(dist) >= 0.5):
-        comp["verdicts"] = ["not_documented"] + [x for x in comp["verdicts"] if x not in ("partial",)]
+        comp["verdicts"] = ["not_documented"] + [x for x in comp["verdicts"] if x not in ("partial", "not_documented")]
         comp["reasons"].append("the question's distinctive terms do not occur anywhere in this plugin's indexed documentation: " + ", ".join(dabsent or dist))
     elif dabsent:
         comp["reasons"].append(f"terms not found anywhere in this plugin's documentation: {dabsent}")
-    resp["completeness"] = comp
-    return resp
+    return {"items": items, "next_cursor": None, "terms_absent_from_docs": absent, "completeness": comp}
 
 
 def handle(conn, req):
@@ -379,10 +382,13 @@ def handle(conn, req):
     raise ValueError(f"unknown op {op!r}")
 
 
-def connect():
-    return psycopg.connect(host=os.environ.get("PGHOST", "db"), dbname=os.environ.get("PGDATABASE", "plugins"),
-                           user=os.environ.get("PGUSER", "plugins_admin"), password=os.environ["POSTGRES_PASSWORD"], autocommit=True,
-                           options="-c default_transaction_read_only=on " + os.environ.get("PGEXTRA", ""))
+def connect(user=None, password=None, host=None, dbname=None, extra=""):
+    """Read-only connection. Defaults come from the environment; the HTTP service passes its own (plugins_api) credentials."""
+    import psycopg
+    return psycopg.connect(host=host or os.environ.get("PGHOST", "db"), dbname=dbname or os.environ.get("PGDATABASE", "plugins"),
+                           user=user or os.environ.get("PGUSER", "plugins_admin"),
+                           password=password if password is not None else os.environ["POSTGRES_PASSWORD"], autocommit=True,
+                           options=("-c default_transaction_read_only=on " + extra + " " + os.environ.get("PGEXTRA", "")).strip())
 
 
 def main():
