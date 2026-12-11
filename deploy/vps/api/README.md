@@ -45,11 +45,15 @@
 
 - Production run (2026-12-11), 116 checks with the real `plugins_api` login and the pinned image: all pass (`verify_local.py` with `TOKEN_FILE`, `ENV_FILE`, `DB_ROLE`, `CONN_LIMIT`).
 
-## Deployment checklist (each step needs the owner's approval)
-Steps 1-2 are done on the host (credentials, container). Remaining:
-1. Create the `plugins_api` password and a connection limit (`ALTER ROLE plugins_api CONNECTION LIMIT 8 PASSWORD ...`, sent on stdin, never on a command line), store it in a new root-only env file with `API_TOKEN_SHA256` (digest of a fresh origin bearer). Keep both secrets in the password manager.
-2. Add `API_ENV_FILE` to `/opt/obsidian-index/.env`, copy `compose.api.yaml` and `api/`, `docker compose -f compose.yaml -f compose.api.yaml --profile api up -d --build api`.
-3. Tunnel: add an ingress rule for a dedicated origin hostname (Access-protected) to `http://127.0.0.1:8787`, or let the Worker reach it through the existing tunnel of this host.
-4. Worker: add the route and a proxy handler (GET only, strip client auth, add the origin bearer, pass through `status` and body, never cache), a `[[routes]]` entry in `wrangler.toml`, and the Access policy scope.
-5. Verify from outside: no token → 403 from Access; Access token without bearer → 401; wrong bearer → 401; `POST` → 405; `/obsidian-plugins/v1/status` with everything correct → 200; direct connection to the origin port from another host fails.
-6. Add monitoring for `status.ingest.age_hours`.
+## Deployment state
+Done: credentials and container on the host (steps 1-2), and the edge (steps 3-5, 2026-12-11).
+1. `plugins_api` password and connection limit 8, set from stdin; a separate origin bearer whose digest is in a root-only env file (`API_TOKEN_SHA256`); the plaintext bearer is kept in the password manager.
+2. `API_ENV_FILE` in the project `.env`; `docker compose -f compose.yaml -f compose.api.yaml --profile api up -d --build api`.
+3. **No public origin hostname.** A Workers VPC service points at `127.0.0.1:8787` through the host's existing tunnel; the Worker reaches the API only through that binding.
+4. **Worker** (separate repo, `obsidian-plugins/`): REST proxy `GET /obsidian-plugins/v1/<route>` and an MCP adapter `POST /obsidian-plugins/mcp` (stateless Streamable HTTP, one read-only tool per endpoint, strict argument schemas). Both check the caller bearer first, add the origin bearer, never cache. A path-scoped Access app (service-token policy) covers the route.
+5. Verified from outside: no Access token → 403; Access token without bearer → 401; wrong bearer → 401; `POST` on REST → 405; unknown route → 404; correct → 200; and a real MCP SDK client (initialize, tools/list, all seven tools, rejected arguments, unknown plugin) all pass.
+
+Remaining:
+- Monitoring for `status.ingest.age_hours`.
+- Dense discovery needs gateway `/embed/v1` and `/rerank/v1`.
+- No automatic image updates for this compose project.
