@@ -210,6 +210,7 @@ def make_handler(cfg):
 
         def send_error(self, code, message=None, explain=None):    # parse-level errors (501, 414, 431 ...): same JSON shape, never cacheable
             self.close_connection = True
+            self.request_version = "HTTP/1.1"               # some Python versions leave "HTTP/0.9" after a bad request line, which drops all headers
             self._send(code, {"error": {400: "bad_request", 414: "uri_too_long", 431: "headers_too_large", 501: "not_implemented"}.get(code, "error")})
 
         def _send(self, status, obj, extra=None):
