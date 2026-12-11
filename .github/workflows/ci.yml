@@ -5,9 +5,9 @@ name: ci
 on:
   push:
     branches: [main]
-    paths: [".tools/**", "scripts/**", ".github/**", ".gitleaks.toml", "exclude.json"]
+    paths: [".tools/**", "deploy/**", "scripts/**", ".github/**", ".gitleaks.toml", "exclude.json"]
   pull_request:
-    paths: [".tools/**", "scripts/**", ".github/**", ".gitleaks.toml", "exclude.json"]
+    paths: [".tools/**", "deploy/**", "scripts/**", ".github/**", ".gitleaks.toml", "exclude.json"]
 
 permissions:
   contents: read
