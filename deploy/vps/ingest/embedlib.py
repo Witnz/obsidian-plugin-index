@@ -231,8 +231,16 @@ class AzureClient:
             usage = int(res["usage"]["total_tokens"])
             if usage < 0:
                 raise ValueError
-            data = sorted(res["data"], key=lambda d: d["index"])
-            vectors = [d["embedding"] for d in data]
+            data = res["data"]
+            if not isinstance(data, list) or len(data) != len(inputs):
+                raise ValueError
+            by_index = {}
+            for d in data:                             # the indices must be the whole numbers 0..n-1, each exactly once
+                ix = d["index"]
+                if type(ix) is not int or not 0 <= ix < len(inputs) or ix in by_index:
+                    raise ValueError
+                by_index[ix] = d["embedding"]
+            vectors = [by_index[i] for i in range(len(inputs))]
             tokens = usage
             model = res.get("model", "")
             if not isinstance(model, str) or not all(isinstance(v, list) for v in vectors):

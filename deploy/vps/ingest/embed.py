@@ -578,13 +578,15 @@ def connect():
                            user=user, password=password, autocommit=True)
     try:                                               # the job only ever inserts vectors: refuse a role that could rewrite or delete one
         risky = conn.execute("""SELECT has_table_privilege(current_user, 'embeddings', 'UPDATE')
-                                    OR has_table_privilege(current_user, 'embeddings', 'DELETE')""").fetchone()[0]
+                                    OR has_table_privilege(current_user, 'embeddings', 'DELETE')
+                                    OR has_table_privilege(current_user, 'embeddings', 'TRUNCATE')
+                                    OR coalesce(pg_has_role(current_user, (SELECT relowner FROM pg_class WHERE oid = to_regclass('embeddings')), 'MEMBER'), true)""").fetchone()[0]
     except Exception as e:
         conn.close()
         raise L.Refused(f"cannot check the privileges of {user!r} on embeddings ({type(e).__name__})") from None
     if risky:
         conn.close()
-        raise L.Refused(f"database role {user!r} has UPDATE or DELETE on embeddings; connect as the insert-only embed role (plugins_embed)")
+        raise L.Refused(f"database role {user!r} has UPDATE or DELETE on embeddings, can TRUNCATE it, or owns it; connect as the insert-only embed role (plugins_embed)")
     return conn
 
 
