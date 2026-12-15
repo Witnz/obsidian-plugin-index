@@ -13,6 +13,7 @@ Vectors are only ever INSERTed (ON CONFLICT DO NOTHING). Orphan vectors are neve
 import argparse
 import hashlib
 import json
+import math
 import os
 import sys
 import time
@@ -169,7 +170,13 @@ class Job:
 
         def once():
             self.budget_check(inputs)
-            resp = self.client.embed(inputs, c.dims)
+            try:
+                resp = self.client.embed(inputs, c.dims)
+            except L.Transient as e:                   # a failed attempt may still have been billed: charge it before any retry
+                if e.usage is not None:
+                    self.requests += 1
+                    self.tokens += e.usage
+                raise
             self.requests += 1
             self.tokens += resp.tokens
             self.response_models.add(resp.model)
@@ -300,11 +307,24 @@ class Job:
             return
         inputs = [L.prepare_input(t) for _, t in refs]
         resp = self.call(inputs)                                  # HardStop here on wrong dimensions or model
+        bad = sorted({L.valid_vector(v, self.cfg.dims, self.cfg.norm_lo, self.cfg.norm_hi) for v in resp.vectors} - {""})
+        if bad:                                                   # fail closed: a canary that is not a proper vector is drift
+            msg = f"drift check: invalid canary vector(s) ({', '.join(bad)})"
+            if self.cfg.drift_action == "stop":
+                raise L.HardStop(msg)
+            self.warn(msg)
+            return
         stored = dict(self.conn.execute("SELECT hash, vec::text FROM embeddings WHERE model = %s AND hash = ANY(%s)",
                                         (self.cfg.model_key, [h for h, _ in refs])).fetchall())
         cos = [L.cosine(v, L.parse_vec(stored[h])) for (h, _), v in zip(refs, resp.vectors) if h in stored]
         if not cos:
             self.warn("drift check skipped: reference vectors not found")
+            return
+        if not all(math.isfinite(x) for x in cos):                # never let min() or a comparison decide on a NaN
+            msg = "drift check: non-finite canary similarity"
+            if self.cfg.drift_action == "stop":
+                raise L.HardStop(msg)
+            self.warn(msg)
             return
         lo = min(cos)
         self.canary = (len(cos), float(lo), threshold)
@@ -471,13 +491,13 @@ def calibrate(conn, client, cfg, refs=20, repeats=5, spacing_s=30.0, sleep=time.
         if est_tokens > max_tokens or est_usd > max_usd:
             raise L.HardStop(f"estimated {est_tokens} tokens / ${est_usd:.5f} exceeds the calibration cap before any call")
         stored = [L.parse_vec(v) for _, _, v in pick]
-        runs, tokens = [], 0
+        runs = []
         for r in range(repeats):
             if r:
                 sleep(spacing_s)
             resp = job.call(inputs)
-            tokens += resp.tokens
             runs.append(resp.vectors)
+        tokens = job.tokens                          # everything billed, including discarded short or retried responses
         if len(job.response_models) != 1:
             raise L.HardStop(f"calibration saw {len(job.response_models)} different response models: {sorted(job.response_models)}")
         model = next(iter(job.response_models))
@@ -546,9 +566,15 @@ def activate(conn, cfg, calib_id):
 
 # ---- CLI ---------------------------------------------------------------------------------------------------------
 def connect():
+    """No default user: the job connects as the role it is given. Normally plugins_embed (migration 0004)."""
+    user, password = os.environ.get("PGUSER"), os.environ.get("POSTGRES_PASSWORD")
+    if not user:
+        raise L.Refused("PGUSER must be set (the embed role, plugins_embed); there is no default database user")
+    if not password:
+        raise L.Refused("POSTGRES_PASSWORD must be set")
     import psycopg
     return psycopg.connect(host=os.environ.get("PGHOST", "db"), dbname=os.environ.get("PGDATABASE", "plugins"),
-                           user=os.environ.get("PGUSER", "plugins_admin"), password=os.environ["POSTGRES_PASSWORD"], autocommit=True)
+                           user=user, password=password, autocommit=True)
 
 
 def main(argv=None):
@@ -572,7 +598,14 @@ def main(argv=None):
                 expect_models=tuple(os.environ.get("EMBED_EXPECT_MODELS", "text-embedding-3-large").split(",")),
                 max_hashes=a.max_hashes, max_tokens=a.max_tokens, max_usd=a.max_usd, allow_large=a.allow_large,
                 dry_run=a.dry_run, drift_action=a.drift_action)
-    conn = connect()
+    if a.dry_run and a.command != "run":                      # only `run` has a read-only mode; never let --dry-run reach a writer
+        log(f"REFUSED: --dry-run is not supported for {a.command}; it would write. Run the command without --dry-run, or use `run --dry-run`.")
+        return EXIT["refused"]
+    try:
+        conn = connect()
+    except L.Refused as e:
+        log("REFUSED:", e)
+        return EXIT["refused"]
     if a.command == "activate-calibration":
         return activate(conn, cfg, int(a.arg))
     client = None

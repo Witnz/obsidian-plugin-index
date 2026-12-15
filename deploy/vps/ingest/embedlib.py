@@ -4,6 +4,7 @@ The input preparation, dimensions and float16 handling deliberately mirror seed_
 produced here is comparable with the 459,773 existing ones.
 """
 import email.utils
+import http.client
 import json
 import math
 import random
@@ -30,7 +31,11 @@ class RateLimited(EmbedError):
 
 
 class Transient(EmbedError):
-    pass
+    """A retryable failure. `usage` is the number of tokens the failed attempt may have been billed for (the usage the API
+    reported, or a conservative estimate when a response arrived but could not be read); None when nothing was billed."""
+    def __init__(self, msg="", usage=None):
+        super().__init__(msg)
+        self.usage = usage
 
 
 class BadRequest(EmbedError):
@@ -194,9 +199,14 @@ class AzureClient:
     def embed(self, inputs, dims=DIM):
         body = json.dumps({"input": inputs, "dimensions": dims}).encode()
         req = urllib.request.Request(self._url, body, {"api-key": self._key, "Content-Type": "application/json"})
+        estimate = estimate_tokens(sum(len(t) for t in inputs))
         try:
             with self._opener.open(req, timeout=self.timeout) as r:
-                raw = r.read()
+                try:
+                    raw = r.read()
+                except (http.client.HTTPException, OSError):
+                    # the service answered 200 and then the body broke off: it may have been billed. Charge the estimate.
+                    raise Transient("response body not received", usage=estimate) from None
                 rid = r.headers.get("apim-request-id", "") or r.headers.get("x-request-id", "")
         except urllib.error.HTTPError as e:
             code = e.code
@@ -207,18 +217,23 @@ class AzureClient:
             if code == 400:
                 raise BadRequest(e.read()[:200].decode("utf-8", "replace").replace(chr(10), " ")) from None
             raise Fatal(f"http {code}") from None
-        except (urllib.error.URLError, TimeoutError, ConnectionError, OSError):
+        except (urllib.error.URLError, http.client.HTTPException, OSError):       # no usable response: nothing to charge
             raise Transient("network") from None
+        usage = None
         try:                                           # a 200 that is not the documented shape is retried like a server error
             res = json.loads(raw)
+            usage = int(res["usage"]["total_tokens"])
+            if usage < 0:
+                raise ValueError
             data = sorted(res["data"], key=lambda d: d["index"])
             vectors = [d["embedding"] for d in data]
-            tokens = int(res["usage"]["total_tokens"])
+            tokens = usage
             model = res.get("model", "")
             if not isinstance(model, str) or not all(isinstance(v, list) for v in vectors):
                 raise ValueError
         except (ValueError, KeyError, TypeError, AttributeError):
-            raise Transient("malformed response") from None
+            # billed all the same: charge the usage the response reported, else the estimate
+            raise Transient("malformed response", usage=estimate if usage is None else usage) from None
         return Response(vectors, model, tokens, rid)
 
 
