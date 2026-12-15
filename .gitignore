@@ -43,3 +43,6 @@ set-secrets.ps1
 
 # Evaluation outputs: contain third-party text and private review samples; the written reports live in System/
 /data/eval/
+
+# Credential files for the VPS jobs (the *.example templates are tracked)
+*.env

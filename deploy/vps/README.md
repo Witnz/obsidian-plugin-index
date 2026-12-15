@@ -27,3 +27,14 @@ Layout on the host: `/opt/obsidian-index` holds a copy of this directory. Nothin
 - Backfill provenance for already-ingested plugins: `docker compose --profile ingest run --rm ingest --provenance-only` (needs the remote branch heads to equal the ingested heads; `--dry-run` first).
 - Rebuild the image after code changes: `docker compose --profile ingest build ingest`. Tag the previous image first (`docker tag obsidian-index-ingest:local obsidian-index-ingest:prev`) so a rollback is one retag.
 - Check a compose change without touching running services: render old and new with `docker compose -f <file> --profile ingest config --format json` and compare per service. Do not print the `environment` section: it contains the expanded password.
+
+## Incremental embedding (`embed`)
+
+The ingest never embeds. New chunk hashes without a vector are embedded by a separate job that is the only holder of the embedding API credentials.
+
+- Migration `migrations/0003_embedding_runs.up.sql` (down: `.down.sql`): run history, failures, coverage, calibration, and one nullable `embeddings.run_id` column (catalogue-only change). Each file is its own transaction: run it with `psql -v ON_ERROR_STOP=1 -f <file>`, not with `-1`. The API's read-only role gets `SELECT` on `embedding_coverage` only.
+- `docker compose --profile embed run --rm embed --dry-run` reads only the database and prints the pending count, characters, estimated cost and the ordinary/working split.
+- `... embed calibrate --refs 20 --repeats 3 --split-xmin <xid>` calls the API (a few cents at most), compares fresh embeddings with the stored vectors (two cohorts: rows older than the given transaction id, and rows from it on) and with each other, and stores a *proposed* calibration. `activate-calibration <id>` makes it active and pins the response model; both steps are manual.
+- `... embed run --max-hashes N --max-usd X` inserts vectors only (`ON CONFLICT DO NOTHING`; never UPDATE or DELETE), ordinary documentation first and working notes last, and stops at the caps. Exit codes: 0 ok, 1 partial, 3 locked, 4 refused, 5 capped, 6 failed, 7 hard stop (unexpected deployment, model or dimensions).
+- Credentials: copy `embed.env.example` to a root-only file outside the repository and set `EMBED_ENV_FILE` in `.env`. `*.env` is ignored by git.
+

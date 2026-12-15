@@ -10,6 +10,7 @@ import argparse, hashlib, json, os, subprocess, sys, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import dataset as D
 import provstore as PS
+import hashstats as HS
 import psycopg
 
 REPO = os.environ["REPO_URL"]            # https URL of the public repository (data and corpus branches); set by compose from .env
@@ -18,6 +19,7 @@ BATCH = 100
 LOCK_ID = 7_300_001
 MAX_CHANGE = 0.25          # refuse a pull rewriting more than this share of an already-populated database
 MAX_AGE_DAYS = 7
+STATS = HS.Totals()        # log-only: new / reused / removed chunk hashes of this run
 
 
 def log(*a):
@@ -223,6 +225,7 @@ def main():
                          content_hash=EXCLUDED.content_hash, delisted=EXCLUDED.delisted, card=EXCLUDED.card,
                          seq=EXCLUDED.seq, updated_at=now()""",
                     (pid, repo, lic, content_hash, pid in delisted, json.dumps(card) if card else None, man["seq"]))
+        old_hashes = [r[0] for r in cur.execute("SELECT hash FROM chunks WHERE plugin_id = %s", (pid,))]
         cur.execute("DELETE FROM chunks WHERE plugin_id = %s", (pid,))
         rows, ordn = [], 0
         ct = card_text(card) if card else ""
@@ -232,6 +235,7 @@ def main():
             ordn += 1
             t = clean(c["text"])
             rows.append((pid, ordn, "chunk", clean(c.get("heading")), t, sha(t)))
+        STATS.add(old_hashes, [r[5] for r in rows])
         with cur.copy("COPY chunks (plugin_id, ord, kind, heading, text, hash) FROM STDIN") as cp:
             for r in rows:
                 cp.write_row(r)
@@ -260,6 +264,7 @@ def main():
     n = conn.execute("SELECT count(*), count(DISTINCT hash) FROM chunks").fetchone()
     missing = conn.execute("""SELECT count(DISTINCT c.hash) FROM chunks c
                               WHERE NOT EXISTS (SELECT 1 FROM embeddings e WHERE e.hash = c.hash)""").fetchone()[0]
+    log(STATS.summary(lambda hs: conn.execute("SELECT count(DISTINCT hash) FROM embeddings WHERE hash = ANY(%s)", (hs,)).fetchone()[0]))
     log(f"done: {n[0]} chunks ({n[1]} distinct), {missing} distinct hashes without any embedding, {time.time() - t0:.0f}s")
 
 
