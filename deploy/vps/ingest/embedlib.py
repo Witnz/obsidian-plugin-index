@@ -286,7 +286,11 @@ WORKING_DIRS = ("plans", "research", "superpowers", "execution", "archive", "com
 
 def calibration_stats(rows, floor=0.90, min_margin=0.002, sigmas=3.0):
     """rows: list of cosine similarities between a freshly repeated embedding and the stored vector of the same text.
-    Proposed threshold = min(observed) - max(sigmas * stdev, min_margin), never below `floor`."""
+    Proposed threshold = min(observed) - max(sigmas * stdev, min_margin), and never below `floor` (default 0.90: a calibration whose
+    spread is wider than that is reported at the floor, not at a lower value, and is not an error). A nan or inf cosine raises
+    ValueError: it would otherwise silently decide the minimum."""
+    if any(not math.isfinite(x) for x in rows):
+        raise ValueError("non-finite cosine in the calibration observations")
     n = len(rows)
     mean = sum(rows) / n
     sd = math.sqrt(sum((x - mean) ** 2 for x in rows) / (n - 1)) if n > 1 else 0.0

@@ -497,6 +497,9 @@ def calibrate(conn, client, cfg, refs=20, repeats=5, spacing_s=30.0, sleep=time.
             if r:
                 sleep(spacing_s)
             resp = job.call(inputs)
+            bad = sorted({L.valid_vector(v, cfg.dims, cfg.norm_lo, cfg.norm_hi) for v in resp.vectors} - {""})
+            if bad:                                  # a nan, inf, zero or off-norm vector would corrupt the threshold: no row is written
+                raise L.HardStop(f"calibration response {r + 1} has invalid vector(s) ({', '.join(bad)}); nothing recorded")
             runs.append(resp.vectors)
             if r < repeats - 1:
                 job.check_caps()                     # what the response reported is charged: over a cap, stop before waiting and calling again
@@ -507,12 +510,20 @@ def calibrate(conn, client, cfg, refs=20, repeats=5, spacing_s=30.0, sleep=time.
         vs = {name: [L.cosine(runs[r][i], stored[i]) for r in range(repeats) for i in idx] for name, idx in groups.items()}
         every = [x for v in vs.values() for x in v]
         between = [L.cosine(runs[a][i], runs[b][i]) for a in range(repeats) for b in range(a + 1, repeats) for i in range(len(pick))]
-        stats = L.calibration_stats(every)
+        try:
+            stats = L.calibration_stats(every)
+        except ValueError as e:
+            raise L.HardStop(f"{e}; nothing recorded") from None
+        breach = None                                # the last (or only) response has no next request to trigger the pre-call check
+        if job.tokens > job.cap_tokens or job.usd() > job.cap_usd:
+            breach = {"tokens": job.tokens, "cap_tokens": job.cap_tokens, "usd": round(job.usd(), 5), "cap_usd": job.cap_usd}
         observed = {"fresh_vs_stored": {**L.dist_stats(every), "margin": stats["margin"], "threshold": stats["threshold"]},
                     "by_cohort": {name: L.dist_stats(v) for name, v in vs.items()},
                     "fresh_vs_fresh": L.dist_stats(between), "threshold_basis": "fresh_vs_stored (all cohorts combined)",
                     "split_xmin": split_xmin, "response_model": model, "tokens": tokens, "refs_per_cohort": refs, "repeats": repeats,
                     "dimensions": cfg.dims, "usd_est": round(L.usd(tokens, cfg.price_per_m), 5)}
+        if breach:
+            observed["stored_after_cap_breach"] = breach
         row = conn.execute("""INSERT INTO embedding_calibration (model_key, deployment, api_version, dimensions, response_model, repeats,
                                                                  reference, observed, threshold, status)
                               VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,'proposed') RETURNING calib_id""",
@@ -530,6 +541,10 @@ def calibrate(conn, client, cfg, refs=20, repeats=5, spacing_s=30.0, sleep=time.
             log(line(f"fresh vs {name}", d))
         log(line("fresh vs stored (all)", observed["fresh_vs_stored"]) + f" -> threshold {stats['threshold']:.5f}")
         log(line("fresh vs fresh", observed["fresh_vs_fresh"]))
+        if breach:
+            log(f"WARNING: stored after a cap breach: the last response took the calibration to {breach['tokens']} tokens / ${breach['usd']} "
+                f"(caps {breach['cap_tokens']} / ${breach['cap_usd']}). Activation needs: activate-calibration {row[0]} --confirm-breach")
+            return EXIT["capped"]
         log(f"  activate (this also pins the response model) with: activate-calibration {row[0]}")
         return EXIT["ok"]
     except L.HardStop as e:
@@ -548,14 +563,21 @@ def calibrate(conn, client, cfg, refs=20, repeats=5, spacing_s=30.0, sleep=time.
         job.release()
 
 
-def activate(conn, cfg, calib_id):
+def activate(conn, cfg, calib_id, confirm_breach=False):
     """Make a proposed calibration the active one and pin its response model as the expected value for the hard stop."""
     with conn.transaction():
-        row = conn.execute("""SELECT model_key, deployment, api_version, dimensions, status, response_model
+        row = conn.execute("""SELECT model_key, deployment, api_version, dimensions, status, response_model, observed
                               FROM embedding_calibration WHERE calib_id = %s FOR UPDATE""", (calib_id,)).fetchone()
         if not row or row[4] == "retired":
             log("no such proposed or active calibration")
             return EXIT["failed"]
+        breach = (row[6] or {}).get("stored_after_cap_breach")
+        if breach:
+            log(f"calibration {calib_id} was stored after a cap breach: {breach['tokens']} tokens / ${breach['usd']} against caps "
+                f"{breach['cap_tokens']} / ${breach['cap_usd']}")
+            if not confirm_breach:
+                log(f"REFUSED: activate it only knowingly: activate-calibration {calib_id} --confirm-breach")
+                return EXIT["refused"]
         if not row[5] or "," in row[5]:
             log(f"calibration {calib_id} has no single recorded response model ({row[5]!r}); not activated")
             return EXIT["failed"]
@@ -627,6 +649,7 @@ def main(argv=None):
     ap.add_argument("--max-tokens", default=os.environ.get("EMBED_MAX_TOKENS", "5000000"))
     ap.add_argument("--max-usd", default=os.environ.get("EMBED_MAX_USD", "1.0"))
     ap.add_argument("--allow-large", action="store_true")
+    ap.add_argument("--confirm-breach", action="store_true", help="activate-calibration: accept a calibration stored after a cap breach")
     ap.add_argument("--drift-action", choices=["warn", "stop"], default="warn")
     ap.add_argument("--refs", type=int, default=20)
     ap.add_argument("--repeats", type=int, default=5)
@@ -653,6 +676,9 @@ def main(argv=None):
     if a.dry_run and a.command not in DRY_RUN_COMMANDS:       # never let --dry-run reach a command that writes
         log(f"REFUSED: --dry-run is not supported for {a.command}; it would write. Run the command without --dry-run, or use `run --dry-run`.")
         return EXIT["refused"]
+    if a.confirm_breach and a.command != "activate-calibration":
+        log(f"REFUSED: --confirm-breach only applies to activate-calibration, not {a.command}.")
+        return EXIT["refused"]
     calib_id = None
     if a.command == "activate-calibration":
         calib_id = parse_calibration_id(a.arg)
@@ -665,7 +691,7 @@ def main(argv=None):
         log("REFUSED:", e)
         return EXIT["refused"]
     if a.command == "activate-calibration":
-        return activate(conn, cfg, calib_id)
+        return activate(conn, cfg, calib_id, a.confirm_breach)
     client = None
     if not a.dry_run:
         try:
