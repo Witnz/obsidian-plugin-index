@@ -228,9 +228,10 @@ class AzureClient:
         usage = None
         try:                                           # a 200 that is not the documented shape is retried like a server error
             res = json.loads(raw)
-            usage = int(res["usage"]["total_tokens"])
-            if usage < 0:
+            reported = res["usage"]["total_tokens"]
+            if type(reported) is not int or reported < 0:      # a float, bool, string, null or negative count is not a usable charge
                 raise ValueError
+            usage = reported
             data = res["data"]
             if not isinstance(data, list) or len(data) != len(inputs):
                 raise ValueError

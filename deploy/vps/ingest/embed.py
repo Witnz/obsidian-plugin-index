@@ -498,6 +498,8 @@ def calibrate(conn, client, cfg, refs=20, repeats=5, spacing_s=30.0, sleep=time.
                 sleep(spacing_s)
             resp = job.call(inputs)
             runs.append(resp.vectors)
+            if r < repeats - 1:
+                job.check_caps()                     # what the response reported is charged: over a cap, stop before waiting and calling again
         tokens = job.tokens                          # everything billed, including discarded short or retried responses
         if len(job.response_models) != 1:
             raise L.HardStop(f"calibration saw {len(job.response_models)} different response models: {sorted(job.response_models)}")
@@ -594,6 +596,19 @@ COMMANDS = ["run", "calibrate", "activate-calibration"]
 DRY_RUN_COMMANDS = ("run",)            # allowlist: --dry-run is accepted only where a read-only mode exists; any other command is refused
 
 
+def parse_cap(text, whole):
+    """A finite number above zero (a whole number of digits for counts), else None: nan, inf, negatives, zero and junk are refused."""
+    if text is None:
+        return None
+    if whole:
+        return int(text) if re.fullmatch(r"[0-9]{1,18}", text) and int(text) > 0 else None
+    try:
+        v = float(text)
+    except ValueError:
+        return None
+    return v if math.isfinite(v) and v > 0 else None
+
+
 def parse_calibration_id(text):
     """A positive whole number of at most nine ASCII digits, else None."""
     if text is None or not re.fullmatch(r"[0-9]{1,9}", text) or int(text) < 1:
@@ -608,15 +623,28 @@ def main(argv=None):
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--split-xmin", type=int, default=None,
                     help="calibrate: sample stored vectors with row xmin below / at-or-above this value as two cohorts")
-    ap.add_argument("--max-hashes", type=int, default=int(os.environ.get("EMBED_MAX_HASHES", 20000)))
-    ap.add_argument("--max-tokens", type=int, default=int(os.environ.get("EMBED_MAX_TOKENS", 5_000_000)))
-    ap.add_argument("--max-usd", type=float, default=float(os.environ.get("EMBED_MAX_USD", 1.0)))
+    ap.add_argument("--max-hashes", default=os.environ.get("EMBED_MAX_HASHES", "20000"))      # strings: validated below, exit 4 not argparse's 2
+    ap.add_argument("--max-tokens", default=os.environ.get("EMBED_MAX_TOKENS", "5000000"))
+    ap.add_argument("--max-usd", default=os.environ.get("EMBED_MAX_USD", "1.0"))
     ap.add_argument("--allow-large", action="store_true")
     ap.add_argument("--drift-action", choices=["warn", "stop"], default="warn")
     ap.add_argument("--refs", type=int, default=20)
     ap.add_argument("--repeats", type=int, default=5)
     ap.add_argument("--spacing-s", type=float, default=30.0)
+    argv = list(sys.argv[1:] if argv is None else argv)
+    for _ in range(3):                                        # "--max-usd -inf": bind the value to its flag so argparse cannot read it as an option
+        for i, tok in enumerate(argv[:-1]):
+            if tok in ("--max-hashes", "--max-tokens", "--max-usd"):
+                argv[i:i + 2] = [tok + "=" + argv[i + 1]]
+                break
     a = ap.parse_args(argv)
+    for flag, whole in (("--max-hashes", True), ("--max-tokens", True), ("--max-usd", False)):
+        attr = flag[2:].replace("-", "_")
+        v = parse_cap(getattr(a, attr), whole)
+        if v is None:
+            log(f"REFUSED: {flag} must be a finite number above zero (got {getattr(a, attr)!r}); nan, inf, negative and zero are refused")
+            return EXIT["refused"]
+        setattr(a, attr, v)
     cfg = L.Cfg(model_key=os.environ.get("EMBED_MODEL_KEY", L.Cfg.model_key),
                 expect_deployment=os.environ.get("EMBED_EXPECT_DEPLOYMENT", L.Cfg.expect_deployment),
                 expect_models=tuple(os.environ.get("EMBED_EXPECT_MODELS", "text-embedding-3-large").split(",")),
