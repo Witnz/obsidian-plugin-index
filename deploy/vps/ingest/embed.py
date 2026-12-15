@@ -15,6 +15,7 @@ import hashlib
 import json
 import math
 import os
+import re
 import sys
 import time
 
@@ -573,13 +574,34 @@ def connect():
     if not password:
         raise L.Refused("POSTGRES_PASSWORD must be set")
     import psycopg
-    return psycopg.connect(host=os.environ.get("PGHOST", "db"), dbname=os.environ.get("PGDATABASE", "plugins"),
+    conn = psycopg.connect(host=os.environ.get("PGHOST", "db"), dbname=os.environ.get("PGDATABASE", "plugins"),
                            user=user, password=password, autocommit=True)
+    try:                                               # the job only ever inserts vectors: refuse a role that could rewrite or delete one
+        risky = conn.execute("""SELECT has_table_privilege(current_user, 'embeddings', 'UPDATE')
+                                    OR has_table_privilege(current_user, 'embeddings', 'DELETE')""").fetchone()[0]
+    except Exception as e:
+        conn.close()
+        raise L.Refused(f"cannot check the privileges of {user!r} on embeddings ({type(e).__name__})") from None
+    if risky:
+        conn.close()
+        raise L.Refused(f"database role {user!r} has UPDATE or DELETE on embeddings; connect as the insert-only embed role (plugins_embed)")
+    return conn
+
+
+COMMANDS = ["run", "calibrate", "activate-calibration"]
+DRY_RUN_COMMANDS = ("run",)            # allowlist: --dry-run is accepted only where a read-only mode exists; any other command is refused
+
+
+def parse_calibration_id(text):
+    """A positive whole number of at most nine ASCII digits, else None."""
+    if text is None or not re.fullmatch(r"[0-9]{1,9}", text) or int(text) < 1:
+        return None
+    return int(text)
 
 
 def main(argv=None):
     ap = argparse.ArgumentParser()
-    ap.add_argument("command", nargs="?", default="run", choices=["run", "calibrate", "activate-calibration"])
+    ap.add_argument("command", nargs="?", default="run", choices=COMMANDS)
     ap.add_argument("arg", nargs="?")
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--split-xmin", type=int, default=None,
@@ -598,16 +620,22 @@ def main(argv=None):
                 expect_models=tuple(os.environ.get("EMBED_EXPECT_MODELS", "text-embedding-3-large").split(",")),
                 max_hashes=a.max_hashes, max_tokens=a.max_tokens, max_usd=a.max_usd, allow_large=a.allow_large,
                 dry_run=a.dry_run, drift_action=a.drift_action)
-    if a.dry_run and a.command != "run":                      # only `run` has a read-only mode; never let --dry-run reach a writer
+    if a.dry_run and a.command not in DRY_RUN_COMMANDS:       # never let --dry-run reach a command that writes
         log(f"REFUSED: --dry-run is not supported for {a.command}; it would write. Run the command without --dry-run, or use `run --dry-run`.")
         return EXIT["refused"]
+    calib_id = None
+    if a.command == "activate-calibration":
+        calib_id = parse_calibration_id(a.arg)
+        if calib_id is None:
+            log(f"REFUSED: activate-calibration needs a calibration id: a positive whole number, for example `activate-calibration 3` (got {a.arg!r})")
+            return EXIT["refused"]
     try:
         conn = connect()
     except L.Refused as e:
         log("REFUSED:", e)
         return EXIT["refused"]
     if a.command == "activate-calibration":
-        return activate(conn, cfg, int(a.arg))
+        return activate(conn, cfg, calib_id)
     client = None
     if not a.dry_run:
         try:

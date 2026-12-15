@@ -192,9 +192,15 @@ class AzureClient:
             raise Refused("AZ_URL must be an https URL")
         self._url, self._key, self.timeout = url, key, timeout
         self._opener = urllib.request.build_opener(_NoRedirect)
-        parts = [p for p in u.path.split("/") if p]
-        self.deployment = parts[parts.index("deployments") + 1] if "deployments" in parts else ""
+        if not u.hostname:
+            raise Refused("AZ_URL has no host")
+        parts = u.path.split("/")                      # raw split: an empty segment after /deployments/ is a missing deployment
+        if "deployments" not in parts or parts.index("deployments") + 1 >= len(parts) or not parts[parts.index("deployments") + 1]:
+            raise Refused("AZ_URL must contain /deployments/<deployment name>/")
+        self.deployment = parts[parts.index("deployments") + 1]
         self.api_version = urllib.parse.parse_qs(u.query).get("api-version", [""])[0]
+        if not self.api_version:
+            raise Refused("AZ_URL must carry ?api-version=<version>")
 
     def embed(self, inputs, dims=DIM):
         body = json.dumps({"input": inputs, "dimensions": dims}).encode()
