@@ -38,6 +38,15 @@ class Transient(EmbedError):
         self.usage = usage
 
 
+class Malformed(Transient):
+    """A 200 whose body is not exactly the documented shape. It was billed all the same: `usage` is the reported usage when that
+    could be read, else None and the caller charges the estimate. Retried like a server error; nothing from it is ever stored."""
+
+
+class WrongDimension(Malformed):
+    """Well-formed except that a vector has the wrong length: the caller turns it into a hard stop after charging the usage."""
+
+
 class BadRequest(EmbedError):
     pass
 
@@ -119,15 +128,97 @@ def cosine(a, b):
 
 
 def valid_vector(v, dims=DIM, lo=0.98, hi=1.02):
-    """Returns '' when fine, else a short reason. Dimension errors are handled separately as a hard stop."""
-    if len(v) != dims:
+    """Returns '' when fine, else a short reason ('dimensions', 'non_finite', 'norm'). Never raises, whatever v is: a value that is
+    not a list of plain finite numbers is 'non_finite' (or 'dimensions' when it is not a list of the right length)."""
+    if type(v) is not list or len(v) != dims:
         return "dimensions"
-    if not all(math.isfinite(x) for x in v):
+    try:
+        if not all((type(x) is float and math.isfinite(x)) or (type(x) is int and -1_000_000 <= x <= 1_000_000) for x in v):
+            return "non_finite"
+        n = norm(v)
+    except (TypeError, ValueError, OverflowError):
         return "non_finite"
-    n = norm(v)
     if not (lo <= n <= hi):
         return "norm"
     return ""
+
+
+MAX_BODY = 32 * 1024 * 1024      # a full batch (96 x 1024 numbers) is about 2 MB; anything near this is not an embeddings response
+MAX_USAGE = 10 ** 12
+
+
+def _reject_constant(name):
+    raise ValueError(name)       # NaN / Infinity / -Infinity are not JSON
+
+
+def _num(x):
+    """A plain finite number, as a float; bool, str, None, list, dict, nan, inf and absurdly large ints are refused."""
+    t = type(x)
+    if t is float and math.isfinite(x):
+        return x
+    if t is int and -1_000_000 <= x <= 1_000_000:
+        return float(x)
+    raise Malformed("embedding element is not a finite number")
+
+
+def _usage_of(res):
+    u = res.get("usage") if type(res) is dict else None
+    t = u.get("total_tokens") if type(u) is dict else None
+    return t if type(t) is int and 0 <= t <= MAX_USAGE else None
+
+
+def parse_response(body, n, dims=DIM):
+    """The ONLY reader of an embeddings response. Returns a Response of exactly n validated vectors, or raises Malformed
+    (WrongDimension when only the length is wrong) carrying the usage the response reported when that was readable, else None.
+    The schema is an allow-list: a JSON object with `model` (str), `usage.total_tokens` (plain int, 0..10**12) and `data`, a list of
+    exactly n objects whose `index` is a plain int, unique, covering exactly 0..n-1 (any order), each with an `embedding` that is a
+    list of `dims` plain finite numbers. Extra keys are ignored. Nothing else raises, whatever the body is."""
+    usage = None
+    try:
+        try:
+            res = json.loads(body, parse_constant=_reject_constant)
+        except ValueError:               # NaN/Infinity somewhere: not valid, but the usage may still be readable and was billed
+            res = json.loads(body)
+            usage = _usage_of(res)
+            raise Malformed("body is not strict JSON", usage=usage) from None
+        u = res.get("usage") if type(res) is dict else None
+        t = u.get("total_tokens") if type(u) is dict else None
+        if type(t) is int and 0 <= t <= MAX_USAGE:
+            usage = t
+        if type(res) is not dict:
+            raise Malformed("not a JSON object", usage=usage)
+        if usage is None:
+            raise Malformed("usage.total_tokens is not a whole number >= 0", usage=None)
+        model = res.get("model")
+        if type(model) is not str:
+            raise Malformed("model is not a string", usage=usage)
+        data = res.get("data")
+        if type(data) is not list or len(data) != n:
+            raise Malformed("data is not a list of one entry per input", usage=usage)
+        by_index = {}
+        for d in data:
+            if type(d) is not dict:
+                raise Malformed("data entry is not an object", usage=usage)
+            ix = d.get("index")
+            if type(ix) is not int or not 0 <= ix < n or ix in by_index:
+                raise Malformed("index values are not the unique whole numbers 0..n-1", usage=usage)
+            emb = d.get("embedding")
+            if type(emb) is not list:
+                raise Malformed("embedding is not a list", usage=usage)
+            by_index[ix] = emb
+        if any(len(by_index[i]) != dims for i in range(n)):
+            raise WrongDimension("embedding has the wrong number of dimensions", usage=usage)
+        vectors = []
+        for i in range(n):
+            try:
+                vectors.append([_num(x) for x in by_index[i]])
+            except Malformed as e:
+                raise Malformed(str(e), usage=usage) from None
+        return Response(vectors, model, usage, "")
+    except Malformed:
+        raise
+    except Exception:             # RecursionError, MemoryError, UnicodeDecodeError, anything json can throw: still billed
+        raise Malformed("unreadable response body", usage=usage) from None
 
 
 def retry_call(fn, policy=None, sleep=time.sleep, rng=None):
@@ -177,7 +268,7 @@ def parse_retry_after(headers):
             try:
                 dt = email.utils.parsedate_to_datetime(ra)
                 return max(0.0, dt.timestamp() - time.time())
-            except (TypeError, ValueError):
+            except (TypeError, ValueError, OverflowError, OSError, IndexError):
                 pass
     return None
 
@@ -190,6 +281,8 @@ class AzureClient:
         u = urllib.parse.urlparse(url)
         if u.scheme != "https" and not (allow_insecure and u.scheme == "http"):
             raise Refused("AZ_URL must be an https URL")
+        if not isinstance(key, str) or not key or not key.isascii() or not key.isprintable() or any(c.isspace() for c in key):
+            raise Refused("AZ_KEY must be non-empty printable ASCII without whitespace")
         self._url, self._key, self.timeout = url, key, timeout
         self._opener = urllib.request.build_opener(_NoRedirect)
         if not u.hostname:
@@ -209,7 +302,7 @@ class AzureClient:
         try:
             with self._opener.open(req, timeout=self.timeout) as r:
                 try:
-                    raw = r.read()
+                    raw = r.read(MAX_BODY + 1)
                 except (http.client.HTTPException, OSError):
                     # the service answered 200 and then the body broke off: it may have been billed. Charge the estimate.
                     raise Transient("response body not received", usage=estimate) from None
@@ -223,33 +316,20 @@ class AzureClient:
             if code == 400:
                 raise BadRequest(e.read()[:200].decode("utf-8", "replace").replace(chr(10), " ")) from None
             raise Fatal(f"http {code}") from None
-        except (urllib.error.URLError, http.client.HTTPException, OSError):       # no usable response: nothing to charge
-            raise Transient("network") from None
-        usage = None
-        try:                                           # a 200 that is not the documented shape is retried like a server error
-            res = json.loads(raw)
-            reported = res["usage"]["total_tokens"]
-            if type(reported) is not int or reported < 0:      # a float, bool, string, null or negative count is not a usable charge
-                raise ValueError
-            usage = reported
-            data = res["data"]
-            if not isinstance(data, list) or len(data) != len(inputs):
-                raise ValueError
-            by_index = {}
-            for d in data:                             # the indices must be the whole numbers 0..n-1, each exactly once
-                ix = d["index"]
-                if type(ix) is not int or not 0 <= ix < len(inputs) or ix in by_index:
-                    raise ValueError
-                by_index[ix] = d["embedding"]
-            vectors = [by_index[i] for i in range(len(inputs))]
-            tokens = usage
-            model = res.get("model", "")
-            if not isinstance(model, str) or not all(isinstance(v, list) for v in vectors):
-                raise ValueError
-        except (ValueError, KeyError, TypeError, AttributeError):
-            # billed all the same: charge the usage the response reported, else the estimate
-            raise Transient("malformed response", usage=estimate if usage is None else usage) from None
-        return Response(vectors, model, tokens, rid)
+        except (urllib.error.URLError, http.client.HTTPException, OSError) as e:
+            if isinstance(e, TimeoutError) or isinstance(getattr(e, "reason", None), TimeoutError):
+                # a request that timed out may still have been processed and billed: charge the estimate, never less
+                raise Transient("timeout", usage=estimate) from None
+            raise Transient("network") from None        # refused, unreachable, DNS: nothing was sent that could be billed
+        if len(raw) > MAX_BODY:
+            raise Malformed("response body too large", usage=estimate)
+        try:
+            resp = parse_response(raw, len(inputs), dims)
+        except Malformed as e:                          # billed all the same: the usage the response reported, else the estimate
+            e.usage = estimate if e.usage is None else e.usage
+            raise
+        resp.request_id = rid
+        return resp
 
 
 @dataclass

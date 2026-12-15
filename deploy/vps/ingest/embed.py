@@ -172,7 +172,11 @@ class Job:
         def once():
             self.budget_check(inputs)
             try:
-                resp = self.client.embed(inputs, c.dims)
+                resp = self.client.embed(inputs, c.dims)       # the ONLY call to the Azure client in this program (tests enforce it)
+            except L.WrongDimension as e:                  # billed, and never right on retry: charge it, then stop
+                self.requests += 1
+                self.tokens += e.usage or 0
+                raise L.HardStop(f"wrong dimensions in the response (expected {c.dims})") from None
             except L.Transient as e:                   # a failed attempt may still have been billed: charge it before any retry
                 if e.usage is not None:
                     self.requests += 1
@@ -590,6 +594,25 @@ def activate(conn, cfg, calib_id, confirm_breach=False):
 
 
 # ---- CLI ---------------------------------------------------------------------------------------------------------
+PRIVILEGE_SQL = """
+WITH t AS (SELECT oid, relowner, relacl FROM pg_class WHERE oid = to_regclass('embeddings')),
+mine AS (SELECT r.oid, r.rolsuper FROM pg_roles r WHERE pg_has_role(current_user, r.oid, 'MEMBER')),
+acl AS (SELECT a.grantee, a.privilege_type, NULL::text AS col
+          FROM t, aclexplode(coalesce(t.relacl, acldefault('r', t.relowner))) a
+        UNION ALL
+        SELECT a.grantee, a.privilege_type, att.attname
+          FROM t JOIN pg_attribute att ON att.attrelid = t.oid AND att.attnum > 0 AND NOT att.attisdropped AND att.attacl IS NOT NULL,
+               aclexplode(att.attacl) a)
+SELECT (SELECT count(*) FROM t) > 0,
+       coalesce((SELECT bool_or(rolsuper) FROM mine), false),
+       coalesce((SELECT pg_has_role(current_user, relowner, 'MEMBER') FROM t), false),
+       coalesce((SELECT array_agg(DISTINCT privilege_type || coalesce(' (' || col || ')', '')) FROM acl
+                  WHERE (grantee = 0 OR grantee IN (SELECT oid FROM mine)) AND privilege_type NOT IN ('SELECT', 'INSERT')), ARRAY[]::text[])
+"""
+# Allow-list, not a list of bad privileges: for current_user and every role it is a member of (inherited or not, because SET ROLE
+# works either way) plus PUBLIC, the table-level and column-level privileges on embeddings must be a subset of {SELECT, INSERT}.
+
+
 def connect():
     """No default user: the job connects as the role it is given. Normally plugins_embed (migration 0004)."""
     user, password = os.environ.get("PGUSER"), os.environ.get("POSTGRES_PASSWORD")
@@ -600,35 +623,75 @@ def connect():
     import psycopg
     conn = psycopg.connect(host=os.environ.get("PGHOST", "db"), dbname=os.environ.get("PGDATABASE", "plugins"),
                            user=user, password=password, autocommit=True)
-    try:                                               # the job only ever inserts vectors: refuse a role that could rewrite or delete one
-        risky = conn.execute("""SELECT has_table_privilege(current_user, 'embeddings', 'UPDATE')
-                                    OR has_table_privilege(current_user, 'embeddings', 'DELETE')
-                                    OR has_table_privilege(current_user, 'embeddings', 'TRUNCATE')
-                                    OR coalesce(pg_has_role(current_user, (SELECT relowner FROM pg_class WHERE oid = to_regclass('embeddings')), 'MEMBER'), true)""").fetchone()[0]
+    try:
+        row = conn.execute(PRIVILEGE_SQL).fetchone()
     except Exception as e:
         conn.close()
         raise L.Refused(f"cannot check the privileges of {user!r} on embeddings ({type(e).__name__})") from None
-    if risky:
+    found, superuser, owner, bad = row
+    problems = ([] if found else ["table embeddings not found"]) + (["is or inherits a superuser"] if superuser else []) \
+        + (["owns embeddings or is a member of its owner"] if owner else []) + ([f"holds {', '.join(bad)}"] if bad else [])
+    if problems:
         conn.close()
-        raise L.Refused(f"database role {user!r} has UPDATE or DELETE on embeddings, can TRUNCATE it, or owns it; connect as the insert-only embed role (plugins_embed)")
+        raise L.Refused(f"database role {user!r} is not insert-only on embeddings ({'; '.join(problems)}); only SELECT and INSERT may be "
+                        "held, directly, through a role it is a member of, or through PUBLIC; connect as plugins_embed")
     return conn
 
 
 COMMANDS = ["run", "calibrate", "activate-calibration"]
-DRY_RUN_COMMANDS = ("run",)            # allowlist: --dry-run is accepted only where a read-only mode exists; any other command is refused
+DRY_RUN_COMMANDS = ("run",)            # kept for readers; the truth is COMMAND_FLAGS (a test keeps the two equal)
 
 
-def parse_cap(text, whole):
-    """A finite number above zero (a whole number of digits for counts), else None: nan, inf, negatives, zero and junk are refused."""
-    if text is None:
-        return None
-    if whole:
-        return int(text) if re.fullmatch(r"[0-9]{1,18}", text) and int(text) > 0 else None
-    try:
-        v = float(text)
-    except ValueError:
-        return None
-    return v if math.isfinite(v) and v > 0 else None
+NAME_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,99}")
+# name -> (kind, smallest allowed, largest allowed); every numeric flag and EMBED_* variable goes through parse_positive_finite
+LIMITS = {"--max-hashes": ("int", 1, 10_000_000), "--max-tokens": ("int", 1, 10 ** 12), "--max-usd": ("float", 0, 10_000.0),
+          "--split-xmin": ("int", 1, 2 ** 32), "--refs": ("int", 1, 600), "--repeats": ("int", 1, 100), "--spacing-s": ("float", None, 3600.0)}
+VALUE_FLAGS = ("--max-hashes", "--max-tokens", "--max-usd", "--split-xmin", "--refs", "--repeats", "--spacing-s", "--drift-action")
+BOOL_FLAGS = ("--dry-run", "--allow-large", "--confirm-breach")
+# The one table of what each command accepts. Everything else is refused (exit 4) before any connection, so a flag added to the
+# parser without a row here is refused for every command, and a command without a row accepts no flag at all.
+COMMAND_FLAGS = {"run": {"--dry-run", "--max-hashes", "--max-tokens", "--max-usd", "--allow-large", "--drift-action"},
+                 "calibrate": {"--split-xmin", "--refs", "--repeats", "--spacing-s"},
+                 "activate-calibration": {"--confirm-breach"}}
+TAKES_ARG = ("activate-calibration",)
+
+
+def parse_positive_finite(text, name, kind="float", allow_zero=False, ceiling=None):
+    """The one reader of numeric settings (CLI flags and EMBED_* variables): a finite number above zero (zero allowed only when
+    allow_zero), at most `ceiling`. A count is plain ASCII digits. nan, inf, -inf, negatives, zero, "", junk, bool-like words and
+    anything above the ceiling raise Refused naming the setting."""
+    if not isinstance(text, str):
+        raise L.Refused(f"{name} is not set to a number")
+    if kind == "int":
+        if not re.fullmatch(r"[0-9]{1,18}", text):
+            raise L.Refused(f"{name} must be a whole number above zero (got {text[:30]!r})")
+        v = int(text)
+    else:
+        try:
+            if not text.isascii() or "_" in text:       # float() also reads other scripts' digits and 1_0
+                raise ValueError
+            v = float(text)
+        except ValueError:
+            raise L.Refused(f"{name} must be a finite number above zero (got {text[:30]!r})") from None
+        if not math.isfinite(v):
+            raise L.Refused(f"{name} must be a finite number above zero (got {text[:30]!r})")
+    if v < 0 or (v == 0 and not allow_zero):
+        raise L.Refused(f"{name} must be above zero (got {text[:30]!r})")
+    if ceiling is not None and v > ceiling:
+        raise L.Refused(f"{name} is above its ceiling {ceiling} (got {text[:30]!r})")
+    return v
+
+
+def setting(text, flag):
+    kind, lo, hi = LIMITS[flag]
+    return parse_positive_finite(text, flag, kind, allow_zero=lo is None, ceiling=hi)
+
+
+def parse_names(text, name):
+    items = text.split(",")
+    if not all(NAME_RE.fullmatch(i) for i in items):
+        raise L.Refused(f"{name} must be a comma-separated list of plain names (letters, digits, . _ -), none empty")
+    return tuple(items)
 
 
 def parse_calibration_id(text):
@@ -638,53 +701,88 @@ def parse_calibration_id(text):
     return int(text)
 
 
-def main(argv=None):
-    ap = argparse.ArgumentParser()
+class Parser(argparse.ArgumentParser):
+    def error(self, message):
+        raise L.Refused(message)
+
+
+def bind_values(argv):
+    """`--max-usd -inf` -> `--max-usd=-inf`, so argparse cannot read a value as an option."""
+    out, i = [], 0
+    while i < len(argv):
+        if argv[i] in VALUE_FLAGS and i + 1 < len(argv):
+            out.append(argv[i] + "=" + argv[i + 1])
+            i += 2
+        else:
+            out.append(argv[i])
+            i += 1
+    return out
+
+
+def flags_given(argv):
+    return [t.split("=", 1)[0] for t in argv if t.startswith("--")]
+
+
+def check_command_flags(command, argv, arg):
+    """None when the combination is allowed, else the reason. Pure: no connection, no environment."""
+    allowed = COMMAND_FLAGS.get(command, set())
+    for f in flags_given(argv):
+        if f not in allowed:
+            return f"{f} is not accepted by {command}" + (" (it would write)" if f == "--dry-run" else "")
+    if arg is not None and command not in TAKES_ARG:
+        return f"{command} takes no argument (got {arg[:30]!r})"
+    return None
+
+
+def build_parser():
+    ap = Parser(allow_abbrev=False)
     ap.add_argument("command", nargs="?", default="run", choices=COMMANDS)
     ap.add_argument("arg", nargs="?")
-    ap.add_argument("--dry-run", action="store_true")
-    ap.add_argument("--split-xmin", type=int, default=None,
-                    help="calibrate: sample stored vectors with row xmin below / at-or-above this value as two cohorts")
+    for f in BOOL_FLAGS:
+        ap.add_argument(f, action="store_true")
+    ap.add_argument("--split-xmin", default=None)
     ap.add_argument("--max-hashes", default=os.environ.get("EMBED_MAX_HASHES", "20000"))      # strings: validated below, exit 4 not argparse's 2
     ap.add_argument("--max-tokens", default=os.environ.get("EMBED_MAX_TOKENS", "5000000"))
     ap.add_argument("--max-usd", default=os.environ.get("EMBED_MAX_USD", "1.0"))
-    ap.add_argument("--allow-large", action="store_true")
-    ap.add_argument("--confirm-breach", action="store_true", help="activate-calibration: accept a calibration stored after a cap breach")
-    ap.add_argument("--drift-action", choices=["warn", "stop"], default="warn")
-    ap.add_argument("--refs", type=int, default=20)
-    ap.add_argument("--repeats", type=int, default=5)
-    ap.add_argument("--spacing-s", type=float, default=30.0)
-    argv = list(sys.argv[1:] if argv is None else argv)
-    for _ in range(3):                                        # "--max-usd -inf": bind the value to its flag so argparse cannot read it as an option
-        for i, tok in enumerate(argv[:-1]):
-            if tok in ("--max-hashes", "--max-tokens", "--max-usd"):
-                argv[i:i + 2] = [tok + "=" + argv[i + 1]]
-                break
-    a = ap.parse_args(argv)
-    for flag, whole in (("--max-hashes", True), ("--max-tokens", True), ("--max-usd", False)):
-        attr = flag[2:].replace("-", "_")
-        v = parse_cap(getattr(a, attr), whole)
-        if v is None:
-            log(f"REFUSED: {flag} must be a finite number above zero (got {getattr(a, attr)!r}); nan, inf, negative and zero are refused")
-            return EXIT["refused"]
-        setattr(a, attr, v)
-    cfg = L.Cfg(model_key=os.environ.get("EMBED_MODEL_KEY", L.Cfg.model_key),
-                expect_deployment=os.environ.get("EMBED_EXPECT_DEPLOYMENT", L.Cfg.expect_deployment),
-                expect_models=tuple(os.environ.get("EMBED_EXPECT_MODELS", "text-embedding-3-large").split(",")),
-                max_hashes=a.max_hashes, max_tokens=a.max_tokens, max_usd=a.max_usd, allow_large=a.allow_large,
-                dry_run=a.dry_run, drift_action=a.drift_action)
-    if a.dry_run and a.command not in DRY_RUN_COMMANDS:       # never let --dry-run reach a command that writes
-        log(f"REFUSED: --dry-run is not supported for {a.command}; it would write. Run the command without --dry-run, or use `run --dry-run`.")
+    ap.add_argument("--drift-action", default="warn")
+    ap.add_argument("--refs", default="20")
+    ap.add_argument("--repeats", default="5")
+    ap.add_argument("--spacing-s", default="30")
+    return ap
+
+
+def main(argv=None):
+    ap = build_parser()
+    argv = bind_values(list(sys.argv[1:] if argv is None else argv))
+    try:
+        a = ap.parse_args(argv)
+        why = check_command_flags(a.command, argv, a.arg)
+        if why:
+            raise L.Refused(why)
+        if a.drift_action not in ("warn", "stop"):
+            raise L.Refused(f"--drift-action must be warn or stop (got {a.drift_action[:30]!r})")
+        for f in ("--max-hashes", "--max-tokens", "--max-usd"):                # the EMBED_MAX_* defaults are checked for every command
+            attr = f[2:].replace("-", "_")
+            setattr(a, attr, setting(getattr(a, attr), f))           # the environment defaults pass through the same reader
+        if a.command == "calibrate":
+            for f in ("--refs", "--repeats", "--spacing-s") + (("--split-xmin",) if a.split_xmin is not None else ()):
+                attr = f[2:].replace("-", "_")
+                setattr(a, attr, setting(getattr(a, attr), f))
+        calib_id = None
+        if a.command == "activate-calibration":
+            calib_id = parse_calibration_id(a.arg)
+            if calib_id is None:
+                raise L.Refused(f"activate-calibration needs a calibration id: a positive whole number, for example `activate-calibration 3` (got {str(a.arg)[:30]!r})")
+        cfg = L.Cfg(model_key=parse_names(os.environ.get("EMBED_MODEL_KEY", L.Cfg.model_key), "EMBED_MODEL_KEY")[0],
+                    expect_deployment=parse_names(os.environ.get("EMBED_EXPECT_DEPLOYMENT", L.Cfg.expect_deployment), "EMBED_EXPECT_DEPLOYMENT")[0],
+                    expect_models=parse_names(os.environ.get("EMBED_EXPECT_MODELS", "text-embedding-3-large"), "EMBED_EXPECT_MODELS"),
+                    max_hashes=a.max_hashes if a.command == "run" else L.Cfg.max_hashes,
+                    max_tokens=a.max_tokens if a.command == "run" else L.Cfg.max_tokens,
+                    max_usd=a.max_usd if a.command == "run" else L.Cfg.max_usd,
+                    allow_large=a.allow_large, dry_run=a.dry_run, drift_action=a.drift_action)
+    except L.Refused as e:
+        log("REFUSED:", e)
         return EXIT["refused"]
-    if a.confirm_breach and a.command != "activate-calibration":
-        log(f"REFUSED: --confirm-breach only applies to activate-calibration, not {a.command}.")
-        return EXIT["refused"]
-    calib_id = None
-    if a.command == "activate-calibration":
-        calib_id = parse_calibration_id(a.arg)
-        if calib_id is None:
-            log(f"REFUSED: activate-calibration needs a calibration id: a positive whole number, for example `activate-calibration 3` (got {a.arg!r})")
-            return EXIT["refused"]
     try:
         conn = connect()
     except L.Refused as e:
