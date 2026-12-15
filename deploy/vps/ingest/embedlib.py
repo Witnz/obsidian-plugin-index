@@ -3,6 +3,7 @@
 The input preparation, dimensions and float16 handling deliberately mirror seed_embed.py and the 2026-12-15 backfill, so a vector
 produced here is comparable with the 459,773 existing ones.
 """
+import email.utils
 import json
 import math
 import random
@@ -54,6 +55,10 @@ class CapReached(EmbedError):
 
 class CircuitOpen(EmbedError):
     pass
+
+
+class Refused(EmbedError):
+    """Configuration refused before any call (for example an AZ_URL that is not https)."""
 
 
 @dataclass
@@ -140,12 +145,48 @@ def retry_call(fn, policy=None, sleep=time.sleep, rng=None):
     raise RetriesExhausted(f"gave up after {policy.max_attempts} attempts: {type(last).__name__}")
 
 
-class AzureClient:
-    """Azure OpenAI embeddings. The key comes from the caller (environment) and is never put into an exception or a log line."""
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    """Never follow a redirect: the api-key header must only ever go to the host in AZ_URL."""
 
-    def __init__(self, url, key, timeout=180):
-        self._url, self._key, self.timeout = url, key, timeout
+    def redirect_request(self, *a, **k):
+        return None
+
+
+def parse_retry_after(headers):
+    """Seconds to wait from the response headers: retry-after-ms (Azure) first, then Retry-After as seconds or an HTTP date."""
+    ms = headers.get("retry-after-ms")
+    if ms:
+        try:
+            v = float(ms)
+            if v >= 0 and math.isfinite(v):
+                return v / 1000.0
+        except ValueError:
+            pass
+    ra = headers.get("Retry-After")
+    if ra:
+        try:
+            v = float(ra)
+            if v >= 0 and math.isfinite(v):
+                return v
+        except ValueError:
+            try:
+                dt = email.utils.parsedate_to_datetime(ra)
+                return max(0.0, dt.timestamp() - time.time())
+            except (TypeError, ValueError):
+                pass
+    return None
+
+
+class AzureClient:
+    """Azure OpenAI embeddings. The key comes from the caller (environment) and is never put into an exception or a log line.
+    The URL must be https (allow_insecure exists only for tests against a local server); redirects are never followed."""
+
+    def __init__(self, url, key, timeout=180, allow_insecure=False):
         u = urllib.parse.urlparse(url)
+        if u.scheme != "https" and not (allow_insecure and u.scheme == "http"):
+            raise Refused("AZ_URL must be an https URL")
+        self._url, self._key, self.timeout = url, key, timeout
+        self._opener = urllib.request.build_opener(_NoRedirect)
         parts = [p for p in u.path.split("/") if p]
         self.deployment = parts[parts.index("deployments") + 1] if "deployments" in parts else ""
         self.api_version = urllib.parse.parse_qs(u.query).get("api-version", [""])[0]
@@ -154,23 +195,31 @@ class AzureClient:
         body = json.dumps({"input": inputs, "dimensions": dims}).encode()
         req = urllib.request.Request(self._url, body, {"api-key": self._key, "Content-Type": "application/json"})
         try:
-            with urllib.request.urlopen(req, timeout=self.timeout) as r:
-                res = json.load(r)
+            with self._opener.open(req, timeout=self.timeout) as r:
+                raw = r.read()
                 rid = r.headers.get("apim-request-id", "") or r.headers.get("x-request-id", "")
         except urllib.error.HTTPError as e:
             code = e.code
             if code == 429:
-                ra = e.headers.get("Retry-After")
-                raise RateLimited(float(ra) if ra and ra.replace(".", "", 1).isdigit() else None) from None
+                raise RateLimited(parse_retry_after(e.headers)) from None
             if code in (500, 502, 503, 504):
                 raise Transient(f"http {code}") from None
             if code == 400:
-                raise BadRequest(e.read()[:200].decode("utf-8", "replace").replace("\n", " ")) from None
+                raise BadRequest(e.read()[:200].decode("utf-8", "replace").replace(chr(10), " ")) from None
             raise Fatal(f"http {code}") from None
-        except (urllib.error.URLError, TimeoutError, ConnectionError):
+        except (urllib.error.URLError, TimeoutError, ConnectionError, OSError):
             raise Transient("network") from None
-        data = sorted(res["data"], key=lambda d: d["index"])
-        return Response([d["embedding"] for d in data], res.get("model", ""), int(res["usage"]["total_tokens"]), rid)
+        try:                                           # a 200 that is not the documented shape is retried like a server error
+            res = json.loads(raw)
+            data = sorted(res["data"], key=lambda d: d["index"])
+            vectors = [d["embedding"] for d in data]
+            tokens = int(res["usage"]["total_tokens"])
+            model = res.get("model", "")
+            if not isinstance(model, str) or not all(isinstance(v, list) for v in vectors):
+                raise ValueError
+        except (ValueError, KeyError, TypeError, AttributeError):
+            raise Transient("malformed response") from None
+        return Response(vectors, model, tokens, rid)
 
 
 @dataclass

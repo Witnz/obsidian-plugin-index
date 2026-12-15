@@ -65,7 +65,8 @@ services:
     entrypoint: ["python", "-I", "/app/embed.py"]
     env_file:
       - ${OBSIDIAN_ENV_FILE:?set in .env}       # POSTGRES_PASSWORD
-      - ${EMBED_ENV_FILE:?set in .env}          # AZ_URL, AZ_KEY (root-only file, never in this repo; see embed.env.example)
+      - ${EMBED_ENV_FILE:-/dev/null}         # AZ_URL, AZ_KEY (root-only file outside the repo; see embed.env.example). Optional: hosts that do not
+                                             # use the embed job can leave it unset, so `up -d db` and the ingest timer are unaffected (the job then refuses to start)
     depends_on: { db: { condition: service_healthy } }
     read_only: true
     tmpfs: [/tmp]

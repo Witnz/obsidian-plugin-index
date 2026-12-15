@@ -42,6 +42,8 @@ class Job:
         self.canary = (None, None, None)       # n, min cosine, threshold
         self.expected_models = cfg.expect_models   # replaced by the model pinned in the active calibration, if any
         self.cal = None
+        self.cap_tokens, self.cap_usd = cfg.max_tokens, cfg.max_usd      # per-job budget (calibration sets its own)
+        self.holds_ingest = False
 
     # ---- small helpers -------------------------------------------------------------------------------------------
     def q1(self, sql, params=None):
@@ -60,13 +62,16 @@ class Job:
 
     # ---- locks ---------------------------------------------------------------------------------------------------
     def acquire(self):
+        """Take the embed lock, then the ingest lock, and KEEP both until release(): while an embed run measures and records
+        coverage, no ingest can change the chunks or the sequence under it. (ingest takes its lock with a non-blocking try and
+        exits with an error message when it is held, so a timer firing during a run fails visibly and runs again at its next tick.)"""
         if not self.q1("SELECT pg_try_advisory_lock(%s)", (self.cfg.lock_id,))[0]:
             log("another embed run holds the lock; exiting")
             return False
         waited = 0.0
         while True:                                # an ingest run in progress means chunks are half-loaded: wait for it
             if self.q1("SELECT pg_try_advisory_lock(%s)", (self.cfg.ingest_lock_id,))[0]:
-                self.conn.execute("SELECT pg_advisory_unlock(%s)", (self.cfg.ingest_lock_id,))
+                self.holds_ingest = True
                 return True
             if waited >= self.cfg.ingest_wait_s:
                 log("ingest is still running; exiting without work")
@@ -74,6 +79,12 @@ class Job:
                 return False
             self.sleep(5)
             waited += 5
+
+    def release(self):
+        if self.holds_ingest:
+            self.conn.execute("SELECT pg_advisory_unlock(%s)", (self.cfg.ingest_lock_id,))
+            self.holds_ingest = False
+        self.conn.execute("SELECT pg_advisory_unlock(%s)", (self.cfg.lock_id,))
 
     # ---- selection -----------------------------------------------------------------------------------------------
     def has_docs(self):
@@ -143,7 +154,7 @@ class Job:
         self.conn.execute("""INSERT INTO embedding_coverage (ingest_seq, ingested_at, model_key, chunk_rows, distinct_hashes, missing_at_start,
                                                              missing_after, quarantined, orphans, coverage_pct, run_id)
                              VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
-                             ON CONFLICT (ingest_seq) DO UPDATE SET chunk_rows = EXCLUDED.chunk_rows, distinct_hashes = EXCLUDED.distinct_hashes,
+                             ON CONFLICT (ingest_seq, model_key) DO UPDATE SET chunk_rows = EXCLUDED.chunk_rows, distinct_hashes = EXCLUDED.distinct_hashes,
                                missing_after = EXCLUDED.missing_after, quarantined = EXCLUDED.quarantined, orphans = EXCLUDED.orphans,
                                coverage_pct = EXCLUDED.coverage_pct, run_id = EXCLUDED.run_id, updated_at = now()""",
                           (self.ingest_seq, ing, m, rows, distinct, missing_at_start, missing, quarantined, orphans, round(pct, 4), self.run_id))
@@ -151,11 +162,17 @@ class Job:
 
     # ---- API calls -----------------------------------------------------------------------------------------------
     def call(self, inputs):
-        """One request with retries; response checked for model, count and dimensions (the hard-stop conditions)."""
+        """One request with retries. Before EVERY attempt (retries included) the remaining budget is checked; every response that
+        comes back is counted (tokens, request, model) before it is validated, so short, wrong-model and wrong-dimension replies
+        are accounted too. Validation is the hard-stop check: model, count and dimensions."""
         c = self.cfg
 
         def once():
+            self.budget_check(inputs)
             resp = self.client.embed(inputs, c.dims)
+            self.requests += 1
+            self.tokens += resp.tokens
+            self.response_models.add(resp.model)
             if len(resp.vectors) != len(inputs):
                 raise L.Transient("short response")
             if self.expected_models is not None and resp.model not in self.expected_models:
@@ -166,18 +183,14 @@ class Job:
                     raise L.HardStop(f"wrong dimensions {len(v)} (expected {c.dims})")
             return resp
 
-        resp = L.retry_call(once, c.retry, self.sleep)
-        self.response_models.add(resp.model)
-        self.requests += 1
-        self.tokens += resp.tokens
-        return resp
+        return L.retry_call(once, c.retry, self.sleep)
 
-    def project_check(self, inputs):
-        """Refuse a call that would take the run over its token or spend cap (estimated from characters)."""
-        c = self.cfg
+    def budget_check(self, inputs):
+        """Refuse an attempt that would take the job over its token or spend cap (estimated from characters)."""
         est = L.estimate_tokens(sum(len(t) for t in inputs))
-        if self.tokens + est > c.max_tokens or L.usd(self.tokens + est, c.price_per_m) > c.max_usd:
-            raise L.CapReached(f"next batch would exceed the cap (tokens {self.tokens}+{est}, max {c.max_tokens}; ${self.usd():.4f}, max ${c.max_usd})")
+        if self.tokens + est > self.cap_tokens or L.usd(self.tokens + est, self.cfg.price_per_m) > self.cap_usd:
+            raise L.CapReached(f"next request would exceed the cap (tokens {self.tokens}+{est}, max {self.cap_tokens}; "
+                               f"${self.usd():.4f}, max ${self.cap_usd})")
 
     # ---- storing -------------------------------------------------------------------------------------------------
     def store(self, results, tokens_this_call):
@@ -214,7 +227,6 @@ class Job:
     def embed_items(self, items):
         """items: [(hash, text)]. Every successful response is stored immediately, so spent tokens are never lost."""
         inputs = [L.prepare_input(t) for _, t in items]
-        self.project_check(inputs)
         before = self.tokens
         try:
             resp = self.call(inputs)
@@ -241,7 +253,6 @@ class Job:
         for cut in (8000, 4000, 2000):
             try:
                 inputs = [L.prepare_input(t)[:cut]]
-                self.project_check(inputs)
                 resp = self.call(inputs)
             except L.BadRequest:
                 continue
@@ -255,7 +266,7 @@ class Job:
 
     def check_caps(self):
         c = self.cfg
-        if self.tokens >= c.max_tokens or self.usd() >= c.max_usd:
+        if self.tokens >= self.cap_tokens or self.usd() >= self.cap_usd:
             raise L.CapReached(f"cap reached (tokens {self.tokens}, ${self.usd():.4f})")
 
     # ---- drift check ---------------------------------------------------------------------------------------------
@@ -288,7 +299,6 @@ class Job:
             self.warn("drift check skipped: no reference chunks available")
             return
         inputs = [L.prepare_input(t) for _, t in refs]
-        self.project_check(inputs)
         resp = self.call(inputs)                                  # HardStop here on wrong dimensions or model
         stored = dict(self.conn.execute("SELECT hash, vec::text FROM embeddings WHERE model = %s AND hash = ANY(%s)",
                                         (self.cfg.model_key, [h for h, _ in refs])).fetchall())
@@ -323,12 +333,12 @@ class Job:
         pending_n = pending_chars = None
         missing_start = 0
         try:
+            missing_start = self.missing_total()               # first, so even a refused run records the true starting gap
             if self.client.deployment != c.expect_deployment:
                 raise L.HardStop(f"unexpected deployment {self.client.deployment!r} (expected {c.expect_deployment!r})")
             self.cal = self.active_calibration()
             if self.cal and self.cal[3]:
                 self.expected_models = (self.cal[3],)
-            missing_start = self.missing_total()
             todo = self.pending()
             pending_n, pending_chars = len(todo), sum(t[1] for t in todo)
             est = L.estimate_tokens(pending_chars)
@@ -342,7 +352,9 @@ class Job:
                 return EXIT["refused"]
             if pending_n:
                 self.drift_check()
-                self.process([t[0] for t in todo])
+                self.process([t[0] for t in todo[: c.max_hashes]])          # the hash cap holds even with --allow-large
+                if pending_n > c.max_hashes:
+                    raise L.CapReached(f"hash cap {c.max_hashes} reached; {pending_n - c.max_hashes} hashes still pending")
             missing = self.record_coverage(missing_start)
             status = "noop" if not pending_n else ("completed" if missing == 0 else "partial")
             self.finish_run(status, pending_n, pending_chars)
@@ -355,13 +367,21 @@ class Job:
             return self.abort("hardstop", e, pending_n, pending_chars, missing_start, EXIT["hardstop"])
         except (L.CircuitOpen, L.Fatal, L.RetriesExhausted) as e:
             return self.abort("failed", e, pending_n, pending_chars, missing_start, EXIT["failed"])
+        except Exception as e:                                 # anything unforeseen: record it, release the locks, exit 6
+            return self.abort("failed", f"{type(e).__name__}: {str(e)[:200]}", pending_n, pending_chars, missing_start, EXIT["failed"])
         finally:
-            self.conn.execute("SELECT pg_advisory_unlock(%s)", (c.lock_id,))
+            self.release()
 
     def abort(self, status, err, pending_n, pending_chars, missing_start, code):
         log(f"{status.upper()}: {err}")
-        self.record_coverage(missing_start)
-        self.finish_run(status, pending_n, pending_chars, str(err)[:500])
+        try:
+            self.record_coverage(missing_start)
+        except Exception as e:                                 # bookkeeping must not hide the original outcome
+            log(f"coverage not recorded: {type(e).__name__}")
+        try:
+            self.finish_run(status, pending_n, pending_chars, str(err)[:500])
+        except Exception as e:
+            log(f"run row not finalised: {type(e).__name__}")
         return code
 
     def process(self, hashes):
@@ -421,6 +441,7 @@ def calibrate(conn, client, cfg, refs=20, repeats=5, spacing_s=30.0, sleep=time.
     the first call. Writes one 'proposed' row; activation is a separate step."""
     job = Job(conn, client, cfg, sleep)
     job.expected_models = None                    # record whatever the API reports; activation pins it
+    job.cap_tokens, job.cap_usd = max_tokens, max_usd      # the calibration's own budget, checked before every attempt
     if not job.acquire():
         return EXIT["locked"]
     try:
@@ -491,11 +512,17 @@ def calibrate(conn, client, cfg, refs=20, repeats=5, spacing_s=30.0, sleep=time.
     except L.HardStop as e:
         log("HARDSTOP:", e)
         return EXIT["hardstop"]
+    except L.CapReached as e:
+        log("CAPPED:", e)
+        return EXIT["capped"]
     except (L.RetriesExhausted, L.Fatal) as e:
         log("FAILED:", e)
         return EXIT["failed"]
+    except Exception as e:
+        log(f"FAILED: {type(e).__name__}: {str(e)[:200]}")
+        return EXIT["failed"]
     finally:
-        conn.execute("SELECT pg_advisory_unlock(%s)", (cfg.lock_id,))
+        job.release()
 
 
 def activate(conn, cfg, calib_id):
@@ -550,7 +577,13 @@ def main(argv=None):
         return activate(conn, cfg, int(a.arg))
     client = None
     if not a.dry_run:
-        client = L.AzureClient(os.environ["AZ_URL"], os.environ["AZ_KEY"])
+        try:
+            if not os.environ.get("AZ_URL") or not os.environ.get("AZ_KEY"):
+                raise L.Refused("AZ_URL and AZ_KEY must be set (see embed.env.example)")
+            client = L.AzureClient(os.environ["AZ_URL"], os.environ["AZ_KEY"])
+        except L.Refused as e:
+            log("REFUSED:", e)
+            return EXIT["refused"]
     if a.command == "calibrate":
         return calibrate(conn, client, cfg, a.refs, a.repeats, a.spacing_s, split_xmin=a.split_xmin)
     return Job(conn, client, cfg).run()

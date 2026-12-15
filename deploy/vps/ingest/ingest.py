@@ -235,7 +235,10 @@ def main():
             ordn += 1
             t = clean(c["text"])
             rows.append((pid, ordn, "chunk", clean(c.get("heading")), t, sha(t)))
-        STATS.add(old_hashes, [r[5] for r in rows])
+        try:
+            STATS.add(old_hashes, [r[5] for r in rows])
+        except Exception:
+            pass                             # log-only counters
         with cur.copy("COPY chunks (plugin_id, ord, kind, heading, text, hash) FROM STDIN") as cp:
             for r in rows:
                 cp.write_row(r)
@@ -264,7 +267,10 @@ def main():
     n = conn.execute("SELECT count(*), count(DISTINCT hash) FROM chunks").fetchone()
     missing = conn.execute("""SELECT count(DISTINCT c.hash) FROM chunks c
                               WHERE NOT EXISTS (SELECT 1 FROM embeddings e WHERE e.hash = c.hash)""").fetchone()[0]
-    log(STATS.summary(lambda hs: conn.execute("SELECT count(DISTINCT hash) FROM embeddings WHERE hash = ANY(%s)", (hs,)).fetchone()[0]))
+    try:                                     # log-only: nothing in here may change the outcome or exit code of the ingest
+        log(STATS.summary(lambda hs: conn.execute("SELECT count(DISTINCT hash) FROM embeddings WHERE hash = ANY(%s)", (hs,)).fetchone()[0]))
+    except Exception as e:
+        log(f"hash statistics skipped: {type(e).__name__}")
     log(f"done: {n[0]} chunks ({n[1]} distinct), {missing} distinct hashes without any embedding, {time.time() - t0:.0f}s")
 
 
