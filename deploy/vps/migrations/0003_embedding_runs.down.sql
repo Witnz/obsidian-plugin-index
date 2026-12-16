@@ -10,13 +10,12 @@ DROP TABLE IF EXISTS embedding_coverage;
 DROP TABLE IF EXISTS embedding_failures;
 DROP TABLE IF EXISTS embedding_runs;
 ALTER TABLE embeddings DROP COLUMN IF EXISTS run_id;
+-- schema_migrations is shared with every later migration and may have existed before this one (it is created IF NOT EXISTS),
+-- so it is never dropped here: only this migration's own row is removed.
 DO $$
 BEGIN
     IF to_regclass('schema_migrations') IS NOT NULL THEN
         DELETE FROM schema_migrations WHERE version = 3;
-        IF NOT EXISTS (SELECT 1 FROM schema_migrations) THEN
-            DROP TABLE schema_migrations;               -- only if this migration was the one that created it
-        END IF;
     END IF;
 END $$;
 COMMIT;

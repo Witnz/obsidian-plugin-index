@@ -783,15 +783,8 @@ def main(argv=None):
     except L.Refused as e:
         log("REFUSED:", e)
         return EXIT["refused"]
-    try:
-        conn = connect()
-    except L.Refused as e:
-        log("REFUSED:", e)
-        return EXIT["refused"]
-    if a.command == "activate-calibration":
-        return activate(conn, cfg, calib_id, a.confirm_breach)
     client = None
-    if not a.dry_run:
+    if a.command == "calibrate" or (a.command == "run" and not a.dry_run):      # the Azure settings are checked before any connection
         try:
             if not os.environ.get("AZ_URL") or not os.environ.get("AZ_KEY"):
                 raise L.Refused("AZ_URL and AZ_KEY must be set (see embed.env.example)")
@@ -799,6 +792,16 @@ def main(argv=None):
         except L.Refused as e:
             log("REFUSED:", e)
             return EXIT["refused"]
+    try:
+        conn = connect()
+    except L.Refused as e:
+        log("REFUSED:", e)
+        return EXIT["refused"]
+    except Exception as e:                  # psycopg.Error: bad password, database down, network. Never print the server's text
+        log(f"FAILED: cannot connect to the database ({type(e).__name__}); check PGHOST, PGUSER and POSTGRES_PASSWORD")
+        return EXIT["failed"]
+    if a.command == "activate-calibration":
+        return activate(conn, cfg, calib_id, a.confirm_breach)
     if a.command == "calibrate":
         return calibrate(conn, client, cfg, a.refs, a.repeats, a.spacing_s, split_xmin=a.split_xmin)
     return Job(conn, client, cfg).run()
